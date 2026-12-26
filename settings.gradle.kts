@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "HID Remote"
+rootProject.name = "AirLink"
 
 include(":app")

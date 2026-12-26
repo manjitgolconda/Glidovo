@@ -16,14 +16,14 @@ fun signingValue(key: String, env: String): String? =
   keystoreProperties.getProperty(key) ?: System.getenv(env)
 
 android {
-  namespace = "com.example"
+  namespace = "com.manjit.airlink"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "io.github.prajwal032004.hidremote"
+    applicationId = "com.manjit.airlink"
     minSdk = 28
     targetSdk = 36
-    versionCode = 1
+    versionCode = 2
     versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
