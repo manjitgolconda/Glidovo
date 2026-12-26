@@ -90,3 +90,28 @@ Branch: `feature/airlink-development`.
 - `.\gradlew.bat assembleDebug --no-daemon`: **PASS (`exit=0`)** (`1m 11s`, `app-debug.apk` = `57,743,283` bytes, 0 compiler warnings).
 - `.\gradlew.bat testDebugUnitTest --no-daemon`: **PASS (`exit=0`)** (`50s`, **47/47 tests passed, 0 failures, 0 errors, 0 skipped**).
 - `.\gradlew.bat lintDebug --no-daemon`: **PASS (`exit=0`)** (`1m 07s`, **0 errors**, **0 `UnusedResources`**, 17 dependency-version warnings only).
+
+
+---
+
+## AirLink M4–M5 — Phases 9–12 (2026-12-27 IST / 2026-12-26T20:28Z)
+
+Branch: `feature/airlink-development`.
+
+### Added / Changed
+- **Phase 9 Optional Wi-Fi Protocol & Windows Receiver Source**:
+  - Added `core/wifi/AirLinkWifiProtocol.kt` (framed `AL01` binary codec, `SequenceTracker`, `AES/GCM/NoPadding` 256-bit authenticated encryption + `PBKDF2WithHmacSHA256` 100k iterations; zero `INTERNET` permission added to Android manifest).
+  - Added `windows-receiver/` C# / .NET 8 WinForms tray receiver source (`AirLinkReceiver.csproj`, `AirLinkPacket.cs`, `AesGcmCipher.cs`, `Win32SendInput.cs`, `UdpReceiverServer.cs`, `TrayApplicationContext.cs`, `Program.cs`, `README.md`). Native `.exe` build blocked by absent `.NET` SDK CLI on host.
+- **Phase 10 Stress, Crypto & Privacy Tests**:
+  - Added `StressAndProtocolTest.kt` (7 tests: 10k moves × 4 profiles, 1k click cycles, 100 reconnect cycles, 6k-char queue pressure, concurrent mixed transitions, AES-256-GCM round-trip + tamper rejection + `SequenceTracker`, default manifest NO-`INTERNET` privacy assertion).
+- **Phase 12 Structured Documentation & Delivery**:
+  - Created `docs/user-guide/installation-and-pairing.md`, `docs/development/developer-guide.md`, `docs/architecture/wifi-protocol.md`, `docs/release/release-notes.md`.
+  - Updated `README.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `KNOWN_ISSUES.md`, `STATE.md`.
+  - Created `TEST_REPORT.md` and `PERFORMANCE_REPORT.md` with exact observed outputs.
+
+### Final Verification (Exact Observed Results)
+- `.\gradlew.bat assembleDebug --no-daemon`: **PASS (`exit=0`)** (`76.7s`, `app-debug.apk` = `58,022,179` bytes).
+- `.\gradlew.bat assembleRelease --no-daemon`: **PASS (`exit=0`)** (`205.0s`, `app-release-unsigned.apk` = `2,421,296` bytes, unsigned R8-minified + resource-shrunk + `lintVitalRelease`).
+- `.\gradlew.bat testDebugUnitTest --no-daemon`: **PASS (`exit=0`)** (`122.9s`, **54/54 tests passed, 0 failures, 0 errors, 0 skipped**).
+- `.\gradlew.bat lintDebug --no-daemon`: **PASS (`exit=0`)** (`98.4s`, **0 errors**, **0 `UnusedResources`**, 17 dependency-version hints only).
+- Isolation check: `main` == `upstream-baseline` == `041413f2aee6b558312af9b399284c94fe4c02ec`; `d:\intrusence-main` clean/untouched.

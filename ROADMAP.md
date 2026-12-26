@@ -1,9 +1,9 @@
 # AirLink — Roadmap (GSD)
 
-| Milestone | Phases | Scope | Exit Criteria | Status |
-|---|---|---|---|---|
-| **M1** | Phase 0 + Phase 1 | Repo clone, JDK 21 & SDK 36.1 setup, original baseline build/test/lint, full reverse engineering (docs `00`–`12`, 8 Mermaid diagrams), GSD tracking docs | `assembleDebug` & `testDebugUnitTest` pass on unmodified `main`; all docs committed on `feature/airlink-development` | **IN PROGRESS (Completing)** |
-| **M2** | Phase 2 + Phase 3 + Phase 4 + Phase 5 + Phase 6 | Monotonic perf instrumentation (`core/performance`); rebrand & modular package layout `com.manjit.airlink` (`core/*`, `features/*`, `ui/*`), original launcher icon & splash; dual-lane `HidReportSender` (zero head-of-line blocking, zero-alloc scratch buffers), 4 performance profiles, `PointerAccelerator` v2; deterministic `GestureEngine` (1–4 fingers, palm rejection, pinch-zoom); `GyroPointer` v2 (One Euro Filter, calibration, orientation compensation, recenter) | Clean `assembleDebug`, `testDebugUnitTest`, `lintDebug` (0 errors); unit tests pass for all new engines | NOT STARTED |
-| **M3** | Phase 7 + Phase 8 | Numpad, presentation timer, custom shortcut editor, Nothing OS AMOLED redesign (`#000000`/`#101010`/`#191919`/`#FF3131`/`#36E58C`), bottom navigation (Mouse / Keyboard / Air Mouse / Media / More), Diagnostics screen (live measured app metrics only), Gesture config, Onboarding, Reduced-effects toggle | Clean build, Robolectric tests, updated UI screenshots | NOT STARTED |
-| **M4** | Phase 9 + Phase 10 | Optional Wi-Fi transport architecture & modular client variant (preserving BT-only `noInternet` flavor with zero `INTERNET` permission); Windows C# receiver source (clearly noting build blocked if `dotnet` SDK missing); 10k move / 1k click / 100 reconnect / queue pressure stress tests | All unit & stress tests pass; BT-only flavor manifest verified free of `INTERNET` | NOT STARTED |
-| **M5** | Phase 11 + Phase 12 | Ralph Loop final pass, zero P0/P1 defects, structured docs (`docs/reverse-engineering/`, `architecture/`, `performance/`, `bluetooth/`, `development/`, `testing/`, `user-guide/`, `release/`), `TEST_REPORT.md`, `PERFORMANCE_REPORT.md`, final installable debug APK | `assembleDebug`, `testDebugUnitTest`, `lintDebug` all exit 0; final delivery report | NOT STARTED |
+| Milestone | Phases | Status | Notes |
+|---|---|---|---|
+| **M1** | Phase 0 + Phase 1 | **VERIFIED** | Baseline `041413f` tagged `upstream-baseline`; docs `00`–`12` committed (`08ace36`) |
+| **M2** | Phases 2–6 | **IMPLEMENTED — HARDWARE VERIFICATION PENDING** | `com.manjit.airlink`, dual-lane HID, 4 profiles, `GestureEngine`, `GyroPointer` v2, `PerformanceMetrics`, docs `13`–`15` (`3277ab0`) |
+| **M3** | Phases 7–8 | **VERIFIED** | Bottom nav, Air Mouse, Diagnostics, Gestures, Shortcuts, Numpad, Presentation Timer, `0` Lint errors / `0` unused resources (`eeac537`) |
+| **M4** | Phases 9–10 | **VERIFIED (C# `.exe` BLOCKED)** | `AirLinkWifiProtocol` (AES-256-GCM), `windows-receiver/` C# source, `54/54` tests incl. stress/crypto/privacy |
+| **M5** | Phases 11–12 | **VERIFIED (Hardware Pending)** | Debug APK (`55.33 MB`), unsigned R8 release APK (`2.31 MB`), `TEST_REPORT.md`, `PERFORMANCE_REPORT.md`, full docs & README |

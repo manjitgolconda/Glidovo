@@ -1,10 +1,15 @@
 # AirLink — Current State (GSD)
 
 - **Updated**: 2026-12-27 IST
-- **Active Milestone**: M3 (Phases 7–8) — **COMPLETE (IMPLEMENTED — HARDWARE VERIFICATION PENDING)**
+- **Active Milestone**: M5 (Final Delivery) — **COMPLETE (`IMPLEMENTED — HARDWARE VERIFICATION PENDING`)**
 - **Active Branch**: `feature/airlink-development`
-- **Last Verified Build (`feature/airlink-development`)**:
-  - `assembleDebug`: **PASS** (`1m 11s`, `57,743,283` bytes, 0 compiler warnings)
-  - `testDebugUnitTest`: **PASS** (`50s`, **47/47 tests**, 0 failures, 0 errors, 0 skipped)
-  - `lintDebug`: **PASS** (`1m 07s`, **0 errors**, **0 `UnusedResources`**, 17 version-hint warnings only)
-- **Next Action**: Hand back to planning model for **M4 + M5** (Optional Wi-Fi protocol & Windows C# receiver source, extended stress tests, structured `docs/`, `TEST_REPORT.md`, `PERFORMANCE_REPORT.md`, final build & delivery).
+- **Upstream Baseline (`main` / `upstream-baseline`)**: `041413f2aee6b558312af9b399284c94fe4c02ec` (untouched)
+- **Unrelated Workspace (`d:\intrusence-main`)**: Untouched (`git status --short` empty)
+- **Final Verification**:
+  - `assembleDebug`: **PASS** (`76.7s`, `58,022,179` bytes)
+  - `assembleRelease` (unsigned R8): **PASS** (`205.0s`, `2,421,296` bytes)
+  - `testDebugUnitTest`: **PASS** (`122.9s`, **54/54 passed, 0 failed, 0 errors, 0 skipped**)
+  - `lintDebug`: **PASS** (`98.4s`, **0 errors**, **0 `UnusedResources`**, 17 version-hint warnings only)
+- **Remaining External Items**:
+  - Physical-device testing on Nothing Phone (2) ↔ Lenovo 82K1 Windows 11 (`adb devices -l` empty).
+  - Native compilation of `windows-receiver/` `.exe` (`.NET` SDK CLI absent on host).
