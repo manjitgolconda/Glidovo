@@ -38,3 +38,19 @@ Measured by `StressAndProtocolTest.stress 10000 movement events across all 4 per
 | End-to-end visible cursor `< 10 ms` (aspirational) | **HARDWARE VERIFICATION PENDING** (requires 240 fps camera + HCI snoop) |
 | Zero stuck buttons under simulation | **VERIFIED** |
 | Bluetooth vs Wi-Fi real-world comparison | **HARDWARE VERIFICATION PENDING** (`dotnet` SDK + ADB device needed) |
+
+
+---
+
+## 4. Real Hardware Measurements — Nothing Phone (2) (Android 16, 120 Hz)
+
+Observed via ADB on `Nothing AIN065` (`a6da1b27`, Nothing OS `B4.1-261014-1615`, unminified debug build):
+- **Cold Launch Time**: `615 ms` (`WaitTime: 616 ms`) initial run; `740 ms` (`WaitTime: 742 ms`) post-test reinstall
+- **HID Proxy → `registered=true`**: `45 ms` (`02:08:58.648` → `02:08:58.693`)
+- **UI Rendering (`dumpsys gfxinfo`, 290 frames during touch swipes)**:
+  - `P50 = 7 ms` (within `8.33 ms` 120 Hz frame budget)
+  - `P90 = 11 ms`, `P95 = 15 ms`, `P99 = 30 ms`
+  - Janky frames: `7 / 290 (2.41%)`, Missed Vsync: `4`
+- **Memory (`dumpsys meminfo`, debug build)**:
+  - `Java Heap = 12,920 KB` (`12.92 MB`), `Native Heap = 14,148 KB` (`14.15 MB`), `TOTAL PSS = 109,934 KB` (`109.93 MB`)
+- **Pending**: Live Bluetooth cursor/keyboard E2E latency & Diagnostics screen P50/P95/P99 after pairing with Lenovo Windows 11.

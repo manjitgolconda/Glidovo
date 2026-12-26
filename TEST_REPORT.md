@@ -47,3 +47,24 @@
 - **Automated JVM / Robolectric / Stress / Screenshot / Crypto / Privacy**: **`VERIFIED`**
 - **Physical Nothing Phone (2) ↔ Lenovo 82K1 Windows 11 BT pairing, sleep/wake, rotation, battery, 240 fps glass-to-cursor latency**: **`IMPLEMENTED — HARDWARE VERIFICATION PENDING`** (no Android device attached via ADB on build host)
 - **Windows C# Receiver `.exe` compilation**: **`BLOCKED`** (`.NET` SDK CLI absent on host; complete C# source provided under `windows-receiver/`)
+
+
+---
+
+## 4. Physical Device Verification — Nothing Phone (2) (`a6da1b27`)
+
+- **Device**: `Nothing AIN065` (`product:PongIND`, `device:Pong`)
+- **OS / SDK**: Android 16 (SDK 36), Nothing OS `B4.1-261014-1615`
+- **Display**: `1080×2412` @ `120.0 Hz` (`60 / 90 / 120 Hz` modes)
+- **Gyroscope**: `STMicro lsm6dso Gyroscope Non-wakeup` (verified present)
+
+### Executed On-Device Checks
+| Check | Result | Exact Evidence |
+|---|---|---|
+| `adb install -r app-debug.apk` | **PASS** | `Performing Streamed Install → Success` |
+| `connectedDebugAndroidTest` | **PASS** | `1/1 passed` on `AIN065 - 16` (`BUILD SUCCESSFUL in 1m 47s`) |
+| Cold Launch (`am start -W`) | **PASS** | `615 ms` (`WaitTime: 616 ms`) initial run; `740 ms` post-test reinstall; zero crashes |
+| Bluetooth HID Profile Registration | **VERIFIED** | `BluetoothHidManager: HID Device profile proxy connected` → `onAppStatusChanged: registered=true` (`45 ms`) |
+| 120 Hz Touchpad Swipes (`gfxinfo`, 290 frames) | **VERIFIED** | P50 `7 ms`, P90 `11 ms`, P95 `15 ms`, P99 `30 ms`, Janky `7/290 (2.41%)`, Missed Vsync `4` |
+| Memory (`meminfo`, debug APK) | **VERIFIED** | `Java Heap: 12.92 MB`, `Native Heap: 14.15 MB`, `TOTAL PSS: 109.93 MB` |
+| Paired Windows 11 Live Cursor / E2E Latency | **PENDING USER PAIRING** | Lenovo PC not yet bonded on phone; AirLink is installed and open on phone screen |

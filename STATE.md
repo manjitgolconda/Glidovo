@@ -11,5 +11,6 @@
   - `testDebugUnitTest`: **PASS** (`122.9s`, **54/54 passed, 0 failed, 0 errors, 0 skipped**)
   - `lintDebug`: **PASS** (`98.4s`, **0 errors**, **0 `UnusedResources`**, 17 version-hint warnings only)
 - **Remaining External Items**:
-  - Physical-device testing on Nothing Phone (2) ↔ Lenovo 82K1 Windows 11 (`adb devices -l` empty).
+  - Physical-device verification on **Nothing Phone (2)** (`AIN065`, Android 16, 120 Hz) **PASSED** for install, `connectedDebugAndroidTest` (1/1), live BT HID registration (`45 ms`), `gfxinfo` (P50 `7 ms`), and `meminfo` (`109.93 MB` PSS).
+  - Live Windows 11 Bluetooth pairing & 240 fps glass-to-cursor E2E latency test pending user pairing (Lenovo PC not yet bonded on phone).
   - Native compilation of `windows-receiver/` `.exe` (`.NET` SDK CLI absent on host).

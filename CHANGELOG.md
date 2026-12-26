@@ -115,3 +115,12 @@ Branch: `feature/airlink-development`.
 - `.\gradlew.bat testDebugUnitTest --no-daemon`: **PASS (`exit=0`)** (`122.9s`, **54/54 tests passed, 0 failures, 0 errors, 0 skipped**).
 - `.\gradlew.bat lintDebug --no-daemon`: **PASS (`exit=0`)** (`98.4s`, **0 errors**, **0 `UnusedResources`**, 17 dependency-version hints only).
 - Isolation check: `main` == `upstream-baseline` == `041413f2aee6b558312af9b399284c94fe4c02ec`; `d:\intrusence-main` clean/untouched.
+
+
+---
+
+## Physical Device Verification — Nothing Phone (2) (2026-12-27 IST / 2026-12-26T20:42Z)
+
+Branch: `feature/airlink-development`.
+- Verified physical install, cold launch (`615 ms` initial / `740 ms` reinstall), `connectedDebugAndroidTest` (`1/1` PASS on `AIN065 - 16`, `1m 47s`), live Android 16 Bluetooth HID registration (`onAppStatusChanged: registered=true` in `45 ms`, zero crashes), `gfxinfo` (`P50=7ms, P90=11ms, P95=15ms, P99=30ms`, `2.41%` jank across 290 frames), and `meminfo` (`TOTAL PSS 109.93 MB`, debug APK) on **Nothing Phone (2)** (`AIN065`, Nothing OS `B4.1-261014-1615`, `1080×2412 @ 120 Hz`, `STMicro lsm6dso` gyroscope).
+- Reinstalled & launched AirLink (`com.manjit.airlink.debug`) on-device for live Windows 11 pairing test.
