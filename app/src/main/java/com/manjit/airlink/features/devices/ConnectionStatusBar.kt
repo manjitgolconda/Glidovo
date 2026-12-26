@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.manjit.airlink.core.bluetooth.HidConnectionState
+import com.manjit.airlink.core.input.PerformanceProfile
 import com.manjit.airlink.ui.theme.AppColors
 import com.manjit.airlink.ui.theme.AppTheme
 
@@ -100,7 +101,10 @@ fun ConnectionStatusBar(
     onOpenMedia: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    activeProfile: PerformanceProfile? = null,
+    onCycleProfile: (() -> Unit)? = null,
+    showLegacyShortcuts: Boolean = true
 ) {
     val colors = AppTheme.colors
     val statusColor by animateColorAsState(colors.statusColor(connectionState), tween(300), label = "status_color")
@@ -173,20 +177,31 @@ fun ConnectionStatusBar(
         }
 
         Spacer(Modifier.width(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconAction(
-                Icons.Rounded.SettingsRemote,
-                "Media and TV remote",
-                onOpenMedia,
-                modifier = Modifier.testTag("open_media_button")
-            )
-            IconAction(
-                Icons.Rounded.Keyboard,
-                "Toggle keyboard",
-                onToggleKeyboard,
-                active = isKeyboardOpen,
-                modifier = Modifier.testTag("toggle_keyboard_button")
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (activeProfile != null && onCycleProfile != null) {
+                TagLabel(
+                    text = activeProfile.label.uppercase(),
+                    color = if (activeProfile == PerformanceProfile.ULTRA_RESPONSIVE) colors.accent else colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .bounceClick(pressedScale = 0.92f, onClick = onCycleProfile)
+                )
+            }
+            if (showLegacyShortcuts) {
+                IconAction(
+                    Icons.Rounded.SettingsRemote,
+                    "Media and TV remote",
+                    onOpenMedia,
+                    modifier = Modifier.testTag("open_media_button")
+                )
+                IconAction(
+                    Icons.Rounded.Keyboard,
+                    "Toggle keyboard",
+                    onToggleKeyboard,
+                    active = isKeyboardOpen,
+                    modifier = Modifier.testTag("toggle_keyboard_button")
+                )
+            }
             IconAction(
                 Icons.Rounded.Settings,
                 "Settings",

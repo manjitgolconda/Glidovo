@@ -22,52 +22,67 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -77,20 +92,27 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.manjit.airlink.core.bluetooth.HidConnectionState
+import com.manjit.airlink.core.input.PerformanceProfile
 import com.manjit.airlink.core.settings.UserSettings
+import com.manjit.airlink.features.airmouse.AirMouseScreen
 import com.manjit.airlink.features.devices.CompatibilityWarningCard
 import com.manjit.airlink.features.devices.ConnectionStatusBar
 import com.manjit.airlink.features.devices.DevicesScreen
 import com.manjit.airlink.features.devices.HelpScreen
+import com.manjit.airlink.features.diagnostics.DiagnosticsScreen
+import com.manjit.airlink.features.gestures.GestureConfigScreen
 import com.manjit.airlink.features.keyboard.FullKeyboardScreen
 import com.manjit.airlink.features.keyboard.RemoteKeyboardSheet
 import com.manjit.airlink.features.media.MediaRemoteScreen
 import com.manjit.airlink.features.settings.SettingsScreen
+import com.manjit.airlink.features.shortcuts.ShortcutEditorScreen
 import com.manjit.airlink.features.touchpad.MouseButtonsBar
 import com.manjit.airlink.features.touchpad.TouchpadView
 import com.manjit.airlink.ui.components.IconAction
 import com.manjit.airlink.ui.components.WelcomeScreen
 import com.manjit.airlink.ui.navigation.AppScreen
+import com.manjit.airlink.ui.navigation.BottomTab
+import com.manjit.airlink.ui.screens.MoreScreen
 import com.manjit.airlink.ui.theme.AirLinkTheme
 import com.manjit.airlink.ui.theme.AppTheme
 import com.manjit.airlink.ui.theme.EmphasizedEasing
@@ -151,6 +173,7 @@ fun AirLinkApp(
     val colors = AppTheme.colors
     val connectionState by viewModel.connectionState.collectAsStateWithLifecycle()
     val pairedDevices by viewModel.pairedDevices.collectAsStateWithLifecycle()
+    val btDiagnostics by viewModel.bluetoothDiagnostics.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val screen by viewModel.screen.collectAsStateWithLifecycle()
     val modifierState by viewModel.modifiers.collectAsStateWithLifecycle()
@@ -158,6 +181,7 @@ fun AirLinkApp(
     val isDragLockActive by viewModel.isDragLockActive.collectAsStateWithLifecycle()
     val isTapDragActive by viewModel.isTapDragActive.collectAsStateWithLifecycle()
     val isAirMouseActive by viewModel.isAirMouseActive.collectAsStateWithLifecycle()
+    val isAirMouseCalibrating by viewModel.isAirMouseCalibrating.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -308,8 +332,8 @@ fun AirLinkApp(
         AnimatedContent(
             targetState = settings.onboardingDone,
             transitionSpec = {
-                val dur = if (settings.reducedEffects) 0 else 320
-                (fadeIn(tween(dur, delayMillis = if (settings.reducedEffects) 0 else 60)) + scaleIn(tween(dur, easing = EmphasizedEasing), initialScale = if (settings.reducedEffects) 1f else 0.96f)) togetherWith
+                val dur = if (settings.reducedEffects) 0 else 280
+                (fadeIn(tween(dur)) + scaleIn(tween(dur, easing = EmphasizedEasing), initialScale = if (settings.reducedEffects) 1f else 0.97f)) togetherWith
                     fadeOut(tween(dur / 2))
             },
             label = "onboarding"
@@ -326,13 +350,13 @@ fun AirLinkApp(
                         val spec = if (settings.reducedEffects) {
                             fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                         } else if (targetState == AppScreen.KEYBOARD || initialState == AppScreen.KEYBOARD) {
-                            (fadeIn(tween(220, delayMillis = 40)) + scaleIn(tween(300, easing = EmphasizedEasing), initialScale = 0.95f)) togetherWith
-                                fadeOut(tween(120))
+                            (fadeIn(tween(200, 30)) + scaleIn(tween(260, easing = EmphasizedEasing), initialScale = 0.96f)) togetherWith
+                                fadeOut(tween(110))
                         } else {
                             val forward = targetState.depth > initialState.depth
                             val dir = if (forward) 1 else -1
-                            (slideInHorizontally(tween(320, easing = EmphasizedEasing)) { w -> dir * w / 4 } + fadeIn(tween(220, delayMillis = 40))) togetherWith
-                                (slideOutHorizontally(tween(320, easing = EmphasizedEasing)) { w -> -dir * w / 10 } + fadeOut(tween(140)))
+                            (slideInHorizontally(tween(280, easing = EmphasizedEasing)) { w -> dir * w / 4 } + fadeIn(tween(200, 30))) togetherWith
+                                (slideOutHorizontally(tween(280, easing = EmphasizedEasing)) { w -> -dir * w / 10 } + fadeOut(tween(120)))
                         }
                         spec.apply { targetContentZIndex = targetState.depth.toFloat() }
                     },
@@ -345,6 +369,8 @@ fun AirLinkApp(
                             modifierState = modifierState,
                             capsLockOn = capsLockOn,
                             settings = settings,
+                            isAirMouseActive = isAirMouseActive,
+                            isAirMouseCalibrating = isAirMouseCalibrating,
                             onRetry = retry,
                             onEnableBluetooth = onEnableBluetoothRequested,
                             onRequestPermissions = { requestPermissions() },
@@ -374,15 +400,11 @@ fun AirLinkApp(
                             onUpdate = { viewModel.updateSettings(it) },
                             onReset = { viewModel.resetSettings() },
                             onOpenHelp = { viewModel.navigate(AppScreen.HELP) },
-                            onBack = { viewModel.navigateBack() }
-                        )
-                        AppScreen.MEDIA -> MediaRemoteScreen(
-                            connectionState = connectionState,
-                            hostOs = settings.hostOs,
-                            onSendKey = { mod, key -> viewModel.sendKey(mod, key) },
-                            onSendConsumerKey = { viewModel.sendConsumerKey(it) },
-                            onShortcut = { viewModel.performShortcut(it) },
-                            onBack = { viewModel.navigateBack() }
+                            onBack = { viewModel.navigateBack() },
+                            onSelectProfile = { viewModel.selectPerformanceProfile(it) },
+                            onOpenGestures = { viewModel.navigate(AppScreen.GESTURES) },
+                            onOpenShortcuts = { viewModel.navigate(AppScreen.SHORTCUTS) },
+                            onOpenDiagnostics = { viewModel.navigate(AppScreen.DIAGNOSTICS) }
                         )
                         AppScreen.KEYBOARD -> FullKeyboardScreen(
                             connectionState = connectionState,
@@ -397,7 +419,27 @@ fun AirLinkApp(
                             onClose = { viewModel.navigateBack() },
                             touchpad = { modifier -> touchpad(modifier, true, true) }
                         )
-                        AppScreen.DIAGNOSTICS, AppScreen.HELP -> HelpScreen(onBack = { viewModel.navigateBack() })
+                        AppScreen.DIAGNOSTICS -> DiagnosticsScreen(
+                            bluetoothDiagnostics = btDiagnostics,
+                            onSample = { viewModel.performanceSnapshot() },
+                            onReset = { viewModel.resetPerformanceMetrics() },
+                            onBack = { viewModel.navigateBack() }
+                        )
+                        AppScreen.GESTURES -> GestureConfigScreen(
+                            settings = settings,
+                            onUpdate = { viewModel.updateSettings(it) },
+                            onBack = { viewModel.navigateBack() }
+                        )
+                        AppScreen.SHORTCUTS -> ShortcutEditorScreen(
+                            hostOs = settings.hostOs,
+                            customShortcuts = settings.customShortcuts,
+                            onTriggerAction = { viewModel.performShortcut(it) },
+                            onTriggerCustom = { viewModel.sendKey(it.modifiers.toByte(), it.keyCode) },
+                            onSaveCustom = { viewModel.saveCustomShortcut(it) },
+                            onDeleteCustom = { viewModel.deleteCustomShortcut(it) },
+                            onBack = { viewModel.navigateBack() }
+                        )
+                        AppScreen.HELP -> HelpScreen(onBack = { viewModel.navigateBack() })
                     }
                 }
             }
@@ -408,7 +450,7 @@ fun AirLinkApp(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(12.dp)
+                .padding(bottom = 84.dp, start = 12.dp, end = 12.dp)
                 .widthIn(max = 560.dp)
         ) { data ->
             Snackbar(
@@ -429,71 +471,61 @@ private fun RemoteScreen(
     modifierState: ModifierState,
     capsLockOn: Boolean,
     settings: UserSettings,
+    isAirMouseActive: Boolean,
+    isAirMouseCalibrating: Boolean,
     onRetry: () -> Unit,
     onEnableBluetooth: () -> Unit,
     onRequestPermissions: () -> Unit,
     onTypeClipboard: () -> Unit,
     touchpad: @Composable (Modifier, Boolean, Boolean) -> Unit
 ) {
-    val isKeyboardOpen by viewModel.isKeyboardOpen.collectAsStateWithLifecycle()
+    var activeTab by rememberSaveable { mutableStateOf(BottomTab.MOUSE) }
     val isWarningState = connectionState is HidConnectionState.BluetoothOff ||
         connectionState is HidConnectionState.PermissionsRequired ||
         connectionState is HidConnectionState.NotSupported ||
         connectionState is HidConnectionState.Error
+
+    fun cycleProfile() {
+        val entries = PerformanceProfile.entries
+        val next = entries[(settings.performanceProfile.ordinal + 1) % entries.size]
+        viewModel.selectPerformanceProfile(next)
+        viewModel.showMessage("Profile: ${next.label} (${next.motionIntervalMs} ms pacing)")
+    }
 
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
-        val landscape = maxWidth > maxHeight && maxWidth >= 560.dp
-        val shortScreen = maxHeight < 480.dp
-        val screenHeight = maxHeight
-        val screenWidth = maxWidth
-
-        val keyboard: @Composable (Modifier, Dp) -> Unit = { modifier, keyHeight ->
-            RemoteKeyboardSheet(
-                modifierState = modifierState,
-                capsLockOn = capsLockOn,
-                hostOs = settings.hostOs,
-                onToggleModifier = { viewModel.toggleModifier(it) },
-                onLockModifier = { viewModel.lockModifier(it) },
-                onClearModifiers = { viewModel.clearModifiers() },
-                onSendKey = { mod, key -> viewModel.sendKey(mod, key) },
-                onSendConsumerKey = { viewModel.sendConsumerKey(it) },
-                onShortcut = { viewModel.performShortcut(it) },
-                onSendText = { text, done -> viewModel.sendText(text, done) },
-                onStreamText = { old, new -> viewModel.streamTextChange(old, new) },
-                onTypeClipboard = onTypeClipboard,
-                onExpand = { viewModel.navigate(AppScreen.KEYBOARD) },
-                onClose = { viewModel.setKeyboardOpen(false) },
-                modifier = modifier,
-                keyHeight = keyHeight,
-                snippets = settings.snippets,
-                onTypeSnippet = { viewModel.typeSnippet(it) },
-                onSaveSnippet = { viewModel.saveSnippet(it) },
-                onDeleteSnippet = { viewModel.deleteSnippet(it) }
-            )
-        }
+        val shortScreen = maxHeight < 520.dp
+        val keyHeight = if (maxHeight < 700.dp) 40.dp else 46.dp
 
         Column(Modifier.fillMaxSize()) {
             ConnectionStatusBar(
                 connectionState = connectionState,
-                isKeyboardOpen = isKeyboardOpen,
-                onToggleKeyboard = { viewModel.toggleKeyboard() },
+                isKeyboardOpen = activeTab == BottomTab.KEYBOARD,
+                onToggleKeyboard = {
+                    activeTab = if (activeTab == BottomTab.KEYBOARD) BottomTab.MOUSE else BottomTab.KEYBOARD
+                },
                 onOpenSettings = { viewModel.navigate(AppScreen.SETTINGS) },
                 onOpenDevicePicker = { viewModel.navigate(AppScreen.DEVICES) },
-                onOpenMedia = { viewModel.navigate(AppScreen.MEDIA) },
+                onOpenMedia = { activeTab = BottomTab.MEDIA },
                 onRetry = onRetry,
-                compact = shortScreen
+                compact = shortScreen,
+                activeProfile = settings.performanceProfile,
+                onCycleProfile = { cycleProfile() },
+                showLegacyShortcuts = false
             )
 
             AnimatedVisibility(
                 visible = isWarningState,
-                enter = fadeIn(tween(220)) + expandVertically(spring(stiffness = 500f)),
-                exit = fadeOut(tween(140)) + shrinkVertically(spring(stiffness = 600f))
+                enter = fadeIn(tween(200)) + expandVertically(spring(stiffness = 500f)),
+                exit = fadeOut(tween(120)) + shrinkVertically(spring(stiffness = 600f))
             ) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     CompatibilityWarningCard(
                         state = connectionState,
                         onRequestEnableBluetooth = onEnableBluetooth,
@@ -504,49 +536,161 @@ private fun RemoteScreen(
                 }
             }
 
-            if (landscape) {
-                val keyHeight = ((screenHeight - 76.dp - 136.dp) / 5).coerceIn(30.dp, 46.dp)
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
-                ) {
-                    touchpad(Modifier.weight(1f).fillMaxHeight(), shortScreen, true)
-                    AnimatedVisibility(
-                        visible = isKeyboardOpen,
-                        enter = fadeIn(tween(200, 40)) + expandHorizontally(tween(300, easing = EmphasizedEasing)),
-                        exit = fadeOut(tween(120)) + shrinkHorizontally(tween(260, easing = EmphasizedEasing))
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                when (activeTab) {
+                    BottomTab.MOUSE -> Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(Modifier.fillMaxHeight()) {
-                            Spacer(Modifier.width(12.dp))
-                            keyboard(
-                                Modifier.width(min(screenWidth * 0.56f, 640.dp)).fillMaxHeight(),
-                                keyHeight
-                            )
-                        }
+                        touchpad(Modifier.fillMaxSize().widthIn(max = 900.dp), shortScreen, true)
                     }
-                }
-            } else {
-                val keyHeight = if (screenHeight < 700.dp) 40.dp else 46.dp
-                val buttonsFit = !isKeyboardOpen || screenHeight >= 640.dp
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    touchpad(Modifier.weight(1f).widthIn(max = 900.dp), false, buttonsFit)
-                    AnimatedVisibility(
-                        visible = isKeyboardOpen,
-                        enter = fadeIn(tween(200, 40)) + expandVertically(tween(300, easing = EmphasizedEasing), expandFrom = Alignment.Top),
-                        exit = fadeOut(tween(120)) + shrinkVertically(tween(240, easing = EmphasizedEasing), shrinkTowards = Alignment.Top)
+
+                    BottomTab.KEYBOARD -> Column(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(Modifier.widthIn(max = 900.dp)) {
+                        if (!shortScreen) {
+                            touchpad(Modifier.weight(1f).widthIn(max = 900.dp), true, false)
                             Spacer(Modifier.height(8.dp))
-                            keyboard(Modifier.fillMaxWidth(), keyHeight)
+                        } else {
+                            Spacer(Modifier.weight(1f))
                         }
+                        RemoteKeyboardSheet(
+                            modifierState = modifierState,
+                            capsLockOn = capsLockOn,
+                            hostOs = settings.hostOs,
+                            onToggleModifier = { viewModel.toggleModifier(it) },
+                            onLockModifier = { viewModel.lockModifier(it) },
+                            onClearModifiers = { viewModel.clearModifiers() },
+                            onSendKey = { mod, key -> viewModel.sendKey(mod, key) },
+                            onSendConsumerKey = { viewModel.sendConsumerKey(it) },
+                            onShortcut = { viewModel.performShortcut(it) },
+                            onSendText = { text, done -> viewModel.sendText(text, done) },
+                            onStreamText = { old, new -> viewModel.streamTextChange(old, new) },
+                            onTypeClipboard = onTypeClipboard,
+                            onExpand = { viewModel.navigate(AppScreen.KEYBOARD) },
+                            onClose = { activeTab = BottomTab.MOUSE },
+                            modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth(),
+                            keyHeight = keyHeight,
+                            snippets = settings.snippets,
+                            onTypeSnippet = { viewModel.typeSnippet(it) },
+                            onSaveSnippet = { viewModel.saveSnippet(it) },
+                            onDeleteSnippet = { viewModel.deleteSnippet(it) },
+                            customShortcuts = settings.customShortcuts,
+                            onTriggerCustomShortcut = { viewModel.sendKey(it.modifiers.toByte(), it.keyCode) },
+                            onCancelTyping = { viewModel.cancelTyping() }
+                        )
                     }
+
+                    BottomTab.AIR_MOUSE -> AirMouseScreen(
+                        isAvailable = viewModel.isAirMouseAvailable,
+                        isConnected = connectionState is HidConnectionState.Connected,
+                        isActive = isAirMouseActive,
+                        isCalibrating = isAirMouseCalibrating,
+                        settings = settings,
+                        onToggleActive = { viewModel.toggleAirMouse() },
+                        onSetActive = { viewModel.setAirMouseActive(it) },
+                        onRecenter = { viewModel.recenterAirMouse() },
+                        onCalibrate = { viewModel.calibrateAirMouse() },
+                        onClick = { fingers -> viewModel.onTap(fingers, 1) },
+                        onShortcut = { viewModel.performShortcut(it) },
+                        onUpdateSettings = { viewModel.updateSettings(it) }
+                    )
+
+                    BottomTab.MEDIA -> MediaRemoteScreen(
+                        connectionState = connectionState,
+                        hostOs = settings.hostOs,
+                        onSendKey = { mod, key -> viewModel.sendKey(mod, key) },
+                        onSendConsumerKey = { viewModel.sendConsumerKey(it) },
+                        onShortcut = { viewModel.performShortcut(it) },
+                        onBack = { activeTab = BottomTab.MOUSE },
+                        showBack = false,
+                        isAirMouseAvailable = viewModel.isAirMouseAvailable,
+                        isAirMouseActive = isAirMouseActive,
+                        onToggleAirMouse = { viewModel.toggleAirMouse() }
+                    )
+
+                    BottomTab.MORE -> MoreScreen(
+                        onNavigate = { viewModel.navigate(it) }
+                    )
                 }
+            }
+
+            AirLinkBottomBar(
+                activeTab = activeTab,
+                onSelect = { activeTab = it },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AirLinkBottomBar(
+    activeTab: BottomTab,
+    onSelect: (BottomTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(62.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
+            .padding(horizontal = 6.dp, vertical = 6.dp)
+            .testTag("bottom_nav_bar"),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BottomTab.entries.forEach { tab ->
+            val selected = tab == activeTab
+            val icon: ImageVector = when (tab) {
+                BottomTab.MOUSE -> Icons.Rounded.Mouse
+                BottomTab.KEYBOARD -> Icons.Rounded.Keyboard
+                BottomTab.AIR_MOUSE -> Icons.Rounded.Sensors
+                BottomTab.MEDIA -> Icons.Rounded.SettingsRemote
+                BottomTab.MORE -> Icons.Rounded.MoreHoriz
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (selected) colors.accentSoft else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onSelect(tab) }
+                    .padding(vertical = 6.dp)
+                    .testTag("nav_${tab.name.lowercase()}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = tab.label,
+                    tint = if (selected) colors.accent else colors.textSecondary,
+                    modifier = Modifier.size(21.dp)
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 10.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) colors.accent else colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

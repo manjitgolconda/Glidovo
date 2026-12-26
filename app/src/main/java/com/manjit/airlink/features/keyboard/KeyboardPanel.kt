@@ -120,11 +120,13 @@ import androidx.compose.ui.unit.sp
 import com.manjit.airlink.core.hid.CharToHidMapper
 import com.manjit.airlink.core.hid.HidConsumerKeys
 import com.manjit.airlink.core.hid.HidKeyCodes
+import com.manjit.airlink.core.settings.CustomShortcut
 import com.manjit.airlink.core.settings.HostOs
 import com.manjit.airlink.core.settings.ShortcutAction
 import com.manjit.airlink.core.settings.altKeyLabel
 import com.manjit.airlink.core.settings.commandFor
 import com.manjit.airlink.core.settings.describe
+import com.manjit.airlink.core.settings.describeCombo
 import com.manjit.airlink.core.settings.superKeyLabel
 import com.manjit.airlink.ui.theme.AppTheme
 import com.manjit.airlink.viewmodel.ModifierState
@@ -157,7 +159,10 @@ fun RemoteKeyboardSheet(
     snippets: List<String> = emptyList(),
     onTypeSnippet: (String) -> Unit = {},
     onSaveSnippet: (String) -> Unit = {},
-    onDeleteSnippet: (String) -> Unit = {}
+    onDeleteSnippet: (String) -> Unit = {},
+    customShortcuts: List<CustomShortcut> = emptyList(),
+    onTriggerCustomShortcut: (CustomShortcut) -> Unit = {},
+    onCancelTyping: () -> Unit = {}
 ) {
     val colors = AppTheme.colors
     var selectedTab by rememberSaveable { mutableStateOf(0) }
@@ -212,7 +217,7 @@ fun RemoteKeyboardSheet(
 
         Spacer(Modifier.height(10.dp))
         SegmentedControl(
-            options = listOf("Keys", "Fn", "Shortcuts", "Type"),
+            options = listOf("Keys", "Num", "Fn", "Shortcuts", "Type"),
             selectedIndex = selectedTab,
             onSelect = { selectedTab = it },
             height = 36.dp
@@ -227,10 +232,11 @@ fun RemoteKeyboardSheet(
             Box(Modifier.fillMaxWidth().height(contentHeight)) {
                 when (tab) {
                     0 -> KeysTab(modifierState, capsLockOn, onToggleModifier, onLockModifier, onSendKey, keyHeight)
-                    1 -> FnTab(onSendKey, keyHeight)
-                    2 -> ShortcutsTab(hostOs, onSendConsumerKey, onShortcut, keyHeight)
+                    1 -> NumpadTab(onSendKey, keyHeight)
+                    2 -> FnTab(onSendKey, keyHeight)
+                    3 -> ShortcutsTab(hostOs, onSendConsumerKey, onShortcut, customShortcuts, onTriggerCustomShortcut, keyHeight)
                     else -> DirectTypeTab(
-                        onSendText, onStreamText, onTypeClipboard,
+                        onSendText, onStreamText, onTypeClipboard, onCancelTyping,
                         snippets, onTypeSnippet, onSaveSnippet, onDeleteSnippet
                     )
                 }
@@ -371,6 +377,43 @@ private fun RowScope.LetterKey(c: Char, upper: Boolean, font: androidx.compose.u
 }
 
 @Composable
+private fun NumpadTab(onSendKey: (Byte, Byte) -> Unit, keyHeight: Dp) {
+    val font = if (keyHeight < 40.dp) 13.sp else 16.sp
+    fun key(code: Byte): () -> Unit = { onSendKey(0, code) }
+    Column(verticalArrangement = Arrangement.spacedBy(KEY_GAP)) {
+        KeyRow(keyHeight) {
+            TextKey("Num", Modifier.weight(1f), style = KeyStyle.ACTION, fontSize = font * 0.8f, onPress = key(HidKeyCodes.KEY_NUMLOCK))
+            TextKey("÷", Modifier.weight(1f), style = KeyStyle.ACTION, fontSize = font, onPress = key(HidKeyCodes.KEY_KP_DIVIDE))
+            TextKey("×", Modifier.weight(1f), style = KeyStyle.ACTION, fontSize = font, onPress = key(HidKeyCodes.KEY_KP_MULTIPLY))
+            TextKey("−", Modifier.weight(1f), style = KeyStyle.ACTION, fontSize = font, onPress = key(HidKeyCodes.KEY_KP_MINUS))
+        }
+        KeyRow(keyHeight) {
+            TextKey("7", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_7))
+            TextKey("8", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_8))
+            TextKey("9", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_9))
+            TextKey("+", Modifier.weight(1f), style = KeyStyle.ACTION, fontSize = font, onPress = key(HidKeyCodes.KEY_KP_PLUS))
+        }
+        KeyRow(keyHeight) {
+            TextKey("4", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_4))
+            TextKey("5", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_5))
+            TextKey("6", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_6))
+            IconKey(Icons.AutoMirrored.Rounded.Backspace, "Backspace", Modifier.weight(1f), repeatable = true, onPress = key(HidKeyCodes.KEY_BACKSPACE))
+        }
+        KeyRow(keyHeight) {
+            TextKey("1", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_1))
+            TextKey("2", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_2))
+            TextKey("3", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_3))
+            TextKey("=", Modifier.weight(1f), style = KeyStyle.ACTION, fontSize = font, onPress = key(HidKeyCodes.KEY_EQUAL))
+        }
+        KeyRow(keyHeight) {
+            TextKey("0", Modifier.weight(2f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_0))
+            TextKey(".", Modifier.weight(1f), fontSize = font, onPress = key(HidKeyCodes.KEY_KP_PERIOD))
+            IconKey(Icons.AutoMirrored.Rounded.KeyboardReturn, "Numpad Enter", Modifier.weight(1f), style = KeyStyle.ACCENT, onPress = key(HidKeyCodes.KEY_KP_ENTER))
+        }
+    }
+}
+
+@Composable
 private fun FnTab(onSendKey: (Byte, Byte) -> Unit, keyHeight: Dp) {
     val font = if (keyHeight < 40.dp) 12.sp else 14.sp
     fun key(code: Byte): () -> Unit = { onSendKey(0, code) }
@@ -450,6 +493,8 @@ private fun ShortcutsTab(
     hostOs: HostOs,
     onSendConsumerKey: (Int) -> Unit,
     onShortcut: (ShortcutAction) -> Unit,
+    customShortcuts: List<CustomShortcut>,
+    onTriggerCustomShortcut: (CustomShortcut) -> Unit,
     keyHeight: Dp
 ) {
     val colors = AppTheme.colors
@@ -482,6 +527,23 @@ private fun ShortcutsTab(
                         )
                     }
                     repeat(columns - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            if (customShortcuts.isNotEmpty()) {
+                Text("CUSTOM SHORTCUTS", style = MaterialTheme.typography.labelSmall, color = colors.textMuted, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+                customShortcuts.chunked(columns).forEach { rowCustom ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
+                        rowCustom.forEach { sc ->
+                            ShortcutTile(
+                                label = sc.label,
+                                combo = describeCombo(sc.modifiers, sc.keyCode, hostOs),
+                                icon = Icons.Rounded.GridView,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onTriggerCustomShortcut(sc) }
+                            )
+                        }
+                        repeat(columns - rowCustom.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
             Text(
@@ -518,6 +580,7 @@ private fun DirectTypeTab(
     onSendText: (String, () -> Unit) -> Unit,
     onStreamText: (old: String, new: String) -> Unit,
     onTypeClipboard: () -> Unit,
+    onCancelTyping: () -> Unit,
     snippets: List<String>,
     onTypeSnippet: (String) -> Unit,
     onSaveSnippet: (String) -> Unit,
@@ -629,9 +692,9 @@ private fun DirectTypeTab(
                 IconAction(Icons.Rounded.BookmarkAdd, "Save as snippet", { onSaveSnippet(textInput) })
             }
             AnimatedVisibility(visible = textInput.isNotEmpty(), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
-                // Clears the local field only; nothing is deleted on the host.
                 IconAction(Icons.Rounded.Close, "Clear field", { textInput = "" })
             }
+            IconAction(Icons.Rounded.Close, "Cancel queued typing", onCancelTyping, tint = colors.danger, size = 38.dp)
         }
 
         SnippetsSection(snippets, onTypeSnippet, onDeleteSnippet)

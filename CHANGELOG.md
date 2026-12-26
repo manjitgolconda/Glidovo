@@ -60,3 +60,33 @@ Branch: `feature/airlink-development` (from `upstream-baseline` `041413f`).
 - `.\gradlew.bat lintDebug --no-daemon`: **PASS (`exit=0`)** — **0 errors**, 19 warnings (17 version hints + 2 colors subsequently removed in `colors.xml`).
 - `.\gradlew.bat testDebugUnitTest --no-daemon`: **PASS (`exit=0`)** — **41/41 tests passed, 0 failures, 0 errors, 0 skipped** (including 6 AirLink UI screenshot tests, dual-lane click preemption test, and 10,000-frame Host JVM simulation benchmark).
 - Host JVM Simulation Benchmark (10,000 frames, `ULTRA_RESPONSIVE`): Touch+Accel `P50=0.10µs P95=0.10µs P99=0.10µs`, Gesture `P50=0.30µs P95=0.40µs P99=0.50µs`, ReportEncode `P50=0.00µs P95=0.10µs P99=0.10µs` *(simulation only; physical hardware benchmarks pending)*.
+
+
+---
+
+## AirLink M3 — Phases 7–8 (2026-12-27 IST / 2026-12-26T20:16Z)
+
+Branch: `feature/airlink-development`.
+
+### Added / Changed
+- **Navigation (`ui/navigation/AppScreen.kt`)**: Added 5-tab `BottomTab` (`Mouse`, `Keyboard`, `Air Mouse`, `Media`, `More`) and `AppScreen` destinations (`DIAGNOSTICS`, `GESTURES`, `SHORTCUTS`).
+- **New Screens**:
+  - `features/airmouse/AirMouseScreen.kt`: Hardware availability banner, `Toggle / Hold / Laser` activation modes, live Signal Red active ring, Left/Mid/Right click bar, presentation slide controls, Recenter & Calibrate buttons, inline filter (`One Euro` / `EMA` / `Raw`), speed & dead-zone sliders.
+  - `features/diagnostics/DiagnosticsScreen.kt`: Live 500 ms polling of `PerformanceMetrics.snapshot()` (P50/P95/P99 µs/ms), throughput/queue gauges, `BluetoothDiagnostics`, Reset button, and explicit notice separating local app timing from Windows arrival.
+  - `features/gestures/GestureConfigScreen.kt`: Configurable tap/drag/double-tap window (`0 ms = instant`–`300 ms`), long-press right-click + duration, pinch-to-zoom, palm rejection, 4-finger tap action, plus gesture tutorial explicitly marking `HID MOUSE` vs `SHORTCUT`.
+  - `features/shortcuts/ShortcutEditorScreen.kt`: Explicit tap-to-send Windows quick actions grid + custom shortcut CRUD creator (Ctrl/Alt/Shift/Win + key picker).
+  - `ui/screens/MoreScreen.kt`: Hub linking Devices, Full Keyboard, Custom Shortcuts, Gestures, Live Diagnostics, Settings, Help, and MIT attribution.
+- **Enhanced Screens**:
+  - `features/keyboard/KeyboardPanel.kt`: Added **Num** (numpad) tab (`KEY_NUMLOCK`, `KEY_KP_*`), rendered saved custom shortcuts inside `Shortcuts` tab, added **Cancel queued typing** action.
+  - `features/media/MediaRemoteScreen.kt`: Added monotonic **Presentation Timer** (`MM:SS`, Play/Pause/Reset), Air Mouse pointer quick toggle, and `showBack` option for tab embedding.
+  - `features/devices/ConnectionStatusBar.kt`: Added active **Performance Profile pill** (tap cycles `Balanced → Ultra → Precision → Battery`).
+  - `features/settings/SettingsScreen.kt`: Added **Performance Profile**, **Pointer Mode**, **Adaptive Smoothing**, independent X/Y sensitivity, touch dead-zone slider, dot-grid toggle, reduced-effects toggle, and links to Diagnostics/Gestures/Shortcuts.
+  - `MainActivity.kt`: Wired sleek matte Nothing OS `AirLinkBottomBar` (`#101010` surface, `#FF3131` active highlight) and all new `AppScreen` routes.
+- **Tests**:
+  - Expanded `AirLinkUiScreenshotTest.kt` to 11 screenshot tests (all 5 new screens rendered).
+  - Added `SettingsRepositoryTest.kt` verifying full persistence round-trip & `resetToDefaults()` retention rules.
+
+### Verification (Exact Observed Results)
+- `.\gradlew.bat assembleDebug --no-daemon`: **PASS (`exit=0`)** (`1m 11s`, `app-debug.apk` = `57,743,283` bytes, 0 compiler warnings).
+- `.\gradlew.bat testDebugUnitTest --no-daemon`: **PASS (`exit=0`)** (`50s`, **47/47 tests passed, 0 failures, 0 errors, 0 skipped**).
+- `.\gradlew.bat lintDebug --no-daemon`: **PASS (`exit=0`)** (`1m 07s`, **0 errors**, **0 `UnusedResources`**, 17 dependency-version warnings only).

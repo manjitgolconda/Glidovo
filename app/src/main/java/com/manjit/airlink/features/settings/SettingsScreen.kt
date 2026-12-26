@@ -108,6 +108,9 @@ import com.manjit.airlink.BuildConfig
 import com.manjit.airlink.R
 import android.content.Intent
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.manjit.airlink.core.input.PerformanceProfile
+import com.manjit.airlink.core.input.PointerMode
+import com.manjit.airlink.core.input.SmoothingMode
 import com.manjit.airlink.core.settings.AccentColor
 import com.manjit.airlink.core.settings.AppInfo
 import com.manjit.airlink.core.settings.HostOs
@@ -125,7 +128,20 @@ fun SettingsScreen(
     onUpdate: ((UserSettings) -> UserSettings) -> Unit,
     onReset: () -> Unit,
     onOpenHelp: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onSelectProfile: (PerformanceProfile) -> Unit = { p ->
+        onUpdate {
+            it.copy(
+                performanceProfile = p,
+                accelerationCurve = p.defaultAcceleration,
+                smoothingMode = p.smoothingMode,
+                gyroFilterMode = p.gyroFilterMode
+            )
+        }
+    },
+    onOpenGestures: () -> Unit = {},
+    onOpenShortcuts: () -> Unit = {},
+    onOpenDiagnostics: () -> Unit = {}
 ) {
     Column(
         Modifier
@@ -150,12 +166,13 @@ fun SettingsScreen(
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             HeroCard(settings)
+                            PerformanceSection(settings, onSelectProfile, onUpdate, onOpenDiagnostics)
                             HostSection(settings, onUpdate)
                             PointerSection(settings, onUpdate)
                             ScrollSection(settings, onUpdate)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            GestureSection(settings, onUpdate)
+                            GestureSection(settings, onUpdate, onOpenGestures, onOpenShortcuts)
                             KeyboardSection(settings, onUpdate)
                             ConnectionSection(settings, onUpdate, onOpenHelp)
                             AppearanceSection(settings, onUpdate)
@@ -169,10 +186,11 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         HeroCard(settings)
+                        PerformanceSection(settings, onSelectProfile, onUpdate, onOpenDiagnostics)
                         HostSection(settings, onUpdate)
                         PointerSection(settings, onUpdate)
                         ScrollSection(settings, onUpdate)
-                        GestureSection(settings, onUpdate)
+                        GestureSection(settings, onUpdate, onOpenGestures, onOpenShortcuts)
                         KeyboardSection(settings, onUpdate)
                         ConnectionSection(settings, onUpdate, onOpenHelp)
                         AppearanceSection(settings, onUpdate)
@@ -237,6 +255,70 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
 }
 
 @Composable
+private fun PerformanceSection(
+    settings: UserSettings,
+    onSelectProfile: (PerformanceProfile) -> Unit,
+    onUpdate: ((UserSettings) -> UserSettings) -> Unit,
+    onOpenDiagnostics: () -> Unit
+) {
+    val colors = AppTheme.colors
+    SettingsCard("Performance Profile") {
+        SegmentedControl(
+            options = PerformanceProfile.entries.map { it.label },
+            selectedIndex = settings.performanceProfile.ordinal,
+            onSelect = { i -> onSelectProfile(PerformanceProfile.entries[i]) },
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+        )
+        Text(
+            settings.performanceProfile.subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textMuted,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Rounded.Speed, colors.accent, size = 38.dp)
+            Spacer(Modifier.width(14.dp))
+            Text("Pointer mode", style = MaterialTheme.typography.titleSmall, color = colors.text)
+        }
+        SegmentedControl(
+            options = listOf("Linear", "Accel", "Precise", "Fast"),
+            selectedIndex = settings.pointerMode.ordinal,
+            onSelect = { i -> onUpdate { it.copy(pointerMode = PointerMode.entries[i]) } },
+            height = 36.dp,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+        )
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Rounded.Gesture, colors.accent, size = 38.dp)
+            Spacer(Modifier.width(14.dp))
+            Text("Adaptive smoothing", style = MaterialTheme.typography.titleSmall, color = colors.text)
+        }
+        SegmentedControl(
+            options = SmoothingMode.entries.map { it.label },
+            selectedIndex = settings.smoothingMode.ordinal,
+            onSelect = { i -> onUpdate { it.copy(smoothingMode = SmoothingMode.entries[i]) } },
+            height = 36.dp,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .bounceClick(pressedScale = 0.98f, onClick = onOpenDiagnostics)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBadge(Icons.Rounded.Speed, colors.success, size = 38.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Live Diagnostics", style = MaterialTheme.typography.titleSmall, color = colors.text)
+                Text("Measured app-side P50 / P95 / P99 latency", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = colors.textMuted)
+        }
+    }
+}
+
+@Composable
 private fun HostSection(settings: UserSettings, onUpdate: ((UserSettings) -> UserSettings) -> Unit) {
     val colors = AppTheme.colors
     SettingsCard("Host system") {
@@ -264,13 +346,41 @@ private fun PointerSection(settings: UserSettings, onUpdate: ((UserSettings) -> 
     SettingsCard("Pointer") {
         SettingSliderRow(
             icon = Icons.Rounded.Speed,
-            title = "Pointer speed",
+            title = if (settings.independentAxisSensitivity) "Horizontal speed (X)" else "Pointer speed",
             valueLabel = String.format(Locale.US, "%.1f×", sensitivity),
             value = sensitivity,
             valueRange = 0.5f..3.0f,
             steps = 24,
             onValueChange = { sensitivity = it },
             onValueChangeFinished = { onUpdate { it.copy(mouseSensitivity = sensitivity) } }
+        )
+        SettingSwitchRow(
+            Icons.Rounded.SwapHoriz, "Independent X / Y speed", "Adjust vertical sensitivity separately",
+            settings.independentAxisSensitivity, { v -> onUpdate { it.copy(independentAxisSensitivity = v) } }
+        )
+        if (settings.independentAxisSensitivity) {
+            var sensY by remember(settings.mouseSensitivityY) { mutableFloatStateOf(settings.mouseSensitivityY) }
+            SettingSliderRow(
+                icon = Icons.Rounded.UnfoldMore,
+                title = "Vertical speed (Y)",
+                valueLabel = String.format(Locale.US, "%.1f×", sensY),
+                value = sensY,
+                valueRange = 0.5f..3.0f,
+                steps = 24,
+                onValueChange = { sensY = it },
+                onValueChangeFinished = { onUpdate { it.copy(mouseSensitivityY = sensY) } }
+            )
+        }
+        var deadZone by remember(settings.deadZoneDp) { mutableFloatStateOf(settings.deadZoneDp) }
+        SettingSliderRow(
+            icon = Icons.Rounded.Mouse,
+            title = "Touch dead zone",
+            valueLabel = String.format(Locale.US, "%.2f dp", deadZone),
+            value = deadZone,
+            valueRange = 0.0f..0.6f,
+            steps = 11,
+            onValueChange = { deadZone = it },
+            onValueChangeFinished = { onUpdate { it.copy(deadZoneDp = deadZone) } }
         )
         Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBadge(Icons.Rounded.Mouse, colors.accent, size = 38.dp)
@@ -335,8 +445,14 @@ private fun ScrollSection(settings: UserSettings, onUpdate: ((UserSettings) -> U
 }
 
 @Composable
-private fun GestureSection(settings: UserSettings, onUpdate: ((UserSettings) -> UserSettings) -> Unit) {
-    SettingsCard("Gestures") {
+private fun GestureSection(
+    settings: UserSettings,
+    onUpdate: ((UserSettings) -> UserSettings) -> Unit,
+    onOpenGestures: () -> Unit,
+    onOpenShortcuts: () -> Unit
+) {
+    val colors = AppTheme.colors
+    SettingsCard("Gestures & Shortcuts") {
         SettingSwitchRow(
             Icons.Rounded.TouchApp, "Tap to click", "1 finger = left, 2 = right, 3 = middle click",
             settings.tapToClick, { v -> onUpdate { it.copy(tapToClick = v) } }
@@ -346,6 +462,38 @@ private fun GestureSection(settings: UserSettings, onUpdate: ((UserSettings) -> 
             settings.tapToDrag && settings.tapToClick, { v -> onUpdate { it.copy(tapToDrag = v) } },
             enabled = settings.tapToClick
         )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .bounceClick(pressedScale = 0.98f, onClick = onOpenGestures)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBadge(Icons.Rounded.Gesture, colors.accent, size = 38.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Advanced gestures & tutorial", style = MaterialTheme.typography.titleSmall, color = colors.text)
+                Text("Timing, pinch-to-zoom, palm rejection, 4-finger map", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = colors.textMuted)
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .bounceClick(pressedScale = 0.98f, onClick = onOpenShortcuts)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBadge(Icons.Rounded.Code, colors.accent, size = 38.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Custom shortcuts", style = MaterialTheme.typography.titleSmall, color = colors.text)
+                Text("Windows actions & custom key combos", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = colors.textMuted)
+        }
     }
 }
 
@@ -424,6 +572,14 @@ private fun AppearanceSection(settings: UserSettings, onUpdate: ((UserSettings) 
             if (settings.amoledBlack) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
             "Pure black background", "Deeper blacks and lower power use on OLED screens",
             settings.amoledBlack, { v -> onUpdate { it.copy(amoledBlack = v) } }
+        )
+        SettingSwitchRow(
+            Icons.Rounded.TouchApp, "Touchpad dot grid", "Subtle minimalist dot matrix texture",
+            settings.showDotGrid, { v -> onUpdate { it.copy(showDotGrid = v) } }
+        )
+        SettingSwitchRow(
+            Icons.Rounded.Speed, "Reduced effects", "Disable animations and touch glow for max speed",
+            settings.reducedEffects, { v -> onUpdate { it.copy(reducedEffects = v) } }
         )
     }
 }

@@ -18,7 +18,20 @@ import com.manjit.airlink.ui.components.TextKey
 import com.manjit.airlink.ui.components.bounceClick
 import com.manjit.airlink.features.devices.title
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
+import kotlinx.coroutines.delay
+import java.util.Locale
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,18 +107,24 @@ fun MediaRemoteScreen(
     onSendKey: (modifier: Byte, keyCode: Byte) -> Unit,
     onSendConsumerKey: (Int) -> Unit,
     onShortcut: (ShortcutAction) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showBack: Boolean = true,
+    isAirMouseAvailable: Boolean = false,
+    isAirMouseActive: Boolean = false,
+    onToggleAirMouse: () -> Unit = {}
 ) {
     Column(
         Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .then(if (showBack) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
     ) {
-        ScreenHeader(
-            title = "Remote",
-            subtitle = connectionState.title() + " · " + hostOs.label,
-            onBack = onBack
-        )
+        if (showBack) {
+            ScreenHeader(
+                title = "Remote",
+                subtitle = connectionState.title() + " · " + hostOs.label,
+                onBack = onBack
+            )
+        }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val landscape = maxWidth > maxHeight && maxWidth >= 560.dp
             val availableHeight = maxHeight
@@ -132,7 +151,7 @@ fun MediaRemoteScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                     ) {
                         MediaCluster(onSendConsumerKey)
-                        PresentationCard(onShortcut)
+                        PresentationCard(onShortcut, isAirMouseAvailable, isAirMouseActive, onToggleAirMouse)
                         ExtrasRow(onSendKey, onSendConsumerKey, onShortcut)
                     }
                 }
@@ -150,7 +169,7 @@ fun MediaRemoteScreen(
                         NavRow(onShortcut)
                         dpad(min(this@BoxWithConstraints.maxWidth * 0.78f, 300.dp))
                         MediaCluster(onSendConsumerKey)
-                        PresentationCard(onShortcut)
+                        PresentationCard(onShortcut, isAirMouseAvailable, isAirMouseActive, onToggleAirMouse)
                         ExtrasRow(onSendKey, onSendConsumerKey, onShortcut)
                     }
                 }
@@ -302,13 +321,77 @@ private fun Rocker(
 }
 
 @Composable
-private fun PresentationCard(onShortcut: (ShortcutAction) -> Unit) {
+private fun PresentationCard(
+    onShortcut: (ShortcutAction) -> Unit,
+    isAirMouseAvailable: Boolean = false,
+    isAirMouseActive: Boolean = false,
+    onToggleAirMouse: () -> Unit = {}
+) {
     val colors = AppTheme.colors
+    var timerRunning by remember { mutableStateOf(false) }
+    var elapsedSec by remember { mutableLongStateOf(0L) }
+    var startRealtime by remember { mutableLongStateOf(0L) }
+    var baseSec by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(timerRunning) {
+        if (timerRunning) {
+            startRealtime = SystemClock.elapsedRealtime()
+            while (true) {
+                elapsedSec = baseSec + (SystemClock.elapsedRealtime() - startRealtime) / 1000L
+                delay(250L)
+            }
+        } else {
+            baseSec = elapsedSec
+        }
+    }
+
+    val mins = elapsedSec / 60L
+    val secs = elapsedSec % 60L
+    val timerText = String.format(Locale.US, "%02d:%02d", mins, secs)
+
     AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 10.dp)
+        ) {
             Icon(Icons.Rounded.Slideshow, null, tint = colors.accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Presentation", style = MaterialTheme.typography.titleSmall, color = colors.text)
+            Text("Presentation", style = MaterialTheme.typography.titleSmall, color = colors.text, modifier = Modifier.weight(1f))
+            Text(
+                timerText,
+                style = MaterialTheme.typography.labelLarge,
+                fontFamily = FontFamily.Monospace,
+                color = if (timerRunning) colors.success else colors.textSecondary,
+                modifier = Modifier.padding(end = 6.dp)
+            )
+            IconAction(
+                if (timerRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (timerRunning) "Pause timer" else "Start timer",
+                { timerRunning = !timerRunning },
+                active = timerRunning,
+                size = 30.dp
+            )
+            Spacer(Modifier.width(4.dp))
+            IconAction(
+                Icons.Rounded.Refresh,
+                "Reset timer",
+                {
+                    timerRunning = false
+                    baseSec = 0L
+                    elapsedSec = 0L
+                },
+                size = 30.dp
+            )
+            if (isAirMouseAvailable) {
+                Spacer(Modifier.width(4.dp))
+                IconAction(
+                    Icons.Rounded.Sensors,
+                    if (isAirMouseActive) "Turn off air mouse" else "Turn on air mouse",
+                    onToggleAirMouse,
+                    active = isAirMouseActive,
+                    size = 30.dp
+                )
+            }
         }
         Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeyButton(Modifier.weight(1.4f).fillMaxHeight(), cornerRadius = 18.dp, description = "Previous slide", onPress = { onShortcut(ShortcutAction.SLIDE_PREV) }) {

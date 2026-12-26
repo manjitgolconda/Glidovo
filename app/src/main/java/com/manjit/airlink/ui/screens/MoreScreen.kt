@@ -1,0 +1,121 @@
+package com.manjit.airlink.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Gesture
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.manjit.airlink.BuildConfig
+import com.manjit.airlink.core.settings.AppInfo
+import com.manjit.airlink.ui.components.AppCard
+import com.manjit.airlink.ui.components.IconBadge
+import com.manjit.airlink.ui.components.SectionTitle
+import com.manjit.airlink.ui.components.bounceClick
+import com.manjit.airlink.ui.navigation.AppScreen
+import com.manjit.airlink.ui.theme.AppTheme
+
+@Composable
+fun MoreScreen(
+    onNavigate: (AppScreen) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("more_screen"),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column {
+                SectionTitle("Control & Pairing")
+                AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(8.dp)) {
+                    MoreRow(Icons.Rounded.Bluetooth, "Devices & Pairing", "Manage hosts and discoverability") { onNavigate(AppScreen.DEVICES) }
+                    MoreRow(Icons.Rounded.Keyboard, "Full Landscape Keyboard", "Desktop 6-row layout with side pad") { onNavigate(AppScreen.KEYBOARD) }
+                    MoreRow(Icons.Rounded.Terminal, "Custom Shortcuts", "System actions & user-defined combos") { onNavigate(AppScreen.SHORTCUTS) }
+                    MoreRow(Icons.Rounded.Gesture, "Gestures & Tutorial", "Multi-touch tuning & reference") { onNavigate(AppScreen.GESTURES) }
+                }
+            }
+
+            Column {
+                SectionTitle("System & Diagnostics")
+                AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(8.dp)) {
+                    MoreRow(Icons.Rounded.Speed, "Live Diagnostics", "Measured app latency, queue & BT stats") { onNavigate(AppScreen.DIAGNOSTICS) }
+                    MoreRow(Icons.Rounded.Settings, "Settings", "Profiles, pointer, theme & reduced effects") { onNavigate(AppScreen.SETTINGS) }
+                    MoreRow(Icons.AutoMirrored.Rounded.HelpOutline, "Help & Troubleshooting", "Windows pairing, disconnects & FAQ") { onNavigate(AppScreen.HELP) }
+                }
+            }
+
+            AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+                Text("AirLink v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall, color = colors.text)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Pure Bluetooth HID · Zero INTERNET permission · No ads or tracking.\n" +
+                        "MIT License · Based on hid-remote by ${AppInfo.UPSTREAM_AUTHOR} (${AppInfo.UPSTREAM_GITHUB_USER}).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .bounceClick(pressedScale = 0.98f, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconBadge(icon, colors.accent, size = 40.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.text)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = colors.textMuted)
+    }
+}

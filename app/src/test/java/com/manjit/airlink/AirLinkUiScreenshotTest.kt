@@ -14,17 +14,27 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.manjit.airlink.core.bluetooth.BluetoothDiagnostics
 import com.manjit.airlink.core.bluetooth.HidConnectionState
+import com.manjit.airlink.core.hid.HidKeyCodes
+import com.manjit.airlink.core.performance.LatencyStats
+import com.manjit.airlink.core.performance.PerformanceSnapshot
+import com.manjit.airlink.core.settings.CustomShortcut
 import com.manjit.airlink.core.settings.HostOs
 import com.manjit.airlink.core.settings.UserSettings
+import com.manjit.airlink.features.airmouse.AirMouseScreen
 import com.manjit.airlink.features.devices.ConnectionStatusBar
+import com.manjit.airlink.features.diagnostics.DiagnosticsScreen
+import com.manjit.airlink.features.gestures.GestureConfigScreen
 import com.manjit.airlink.features.keyboard.FullKeyboardScreen
 import com.manjit.airlink.features.keyboard.RemoteKeyboardSheet
 import com.manjit.airlink.features.media.MediaRemoteScreen
 import com.manjit.airlink.features.settings.SettingsScreen
+import com.manjit.airlink.features.shortcuts.ShortcutEditorScreen
 import com.manjit.airlink.features.touchpad.MouseButtonsBar
 import com.manjit.airlink.features.touchpad.TouchpadView
 import com.manjit.airlink.ui.components.WelcomeScreen
+import com.manjit.airlink.ui.screens.MoreScreen
 import com.manjit.airlink.ui.theme.AirLinkTheme
 import com.manjit.airlink.ui.theme.DarkBackground
 import com.manjit.airlink.viewmodel.ModifierState
@@ -201,5 +211,107 @@ class AirLinkUiScreenshotTest {
             }
         }
         composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/airlink-screenshots/settings.png")
+    }
+
+    @Test
+    fun air_mouse_screen_renders() {
+        composeTestRule.setContent {
+            AirLinkTheme {
+                Box(Modifier.fillMaxSize().background(DarkBackground)) {
+                    AirMouseScreen(
+                        isAvailable = true,
+                        isConnected = true,
+                        isActive = true,
+                        isCalibrating = false,
+                        settings = UserSettings(),
+                        onToggleActive = {},
+                        onSetActive = {},
+                        onRecenter = {},
+                        onCalibrate = {},
+                        onClick = {},
+                        onShortcut = {},
+                        onUpdateSettings = {}
+                    )
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/airlink-screenshots/air_mouse.png")
+    }
+
+    @Test
+    fun diagnostics_screen_renders() {
+        val sample = PerformanceSnapshot(
+            touchProcessing = LatencyStats(100, 0.1, 0.2, 0.4, 0.8),
+            gestureRecognition = LatencyStats(100, 0.3, 0.5, 0.9, 1.4),
+            reportGeneration = LatencyStats(100, 0.05, 0.1, 0.2, 0.3),
+            reportSubmission = LatencyStats(100, 80.0, 140.0, 220.0, 350.0),
+            reportInterval = LatencyStats(99, 8000.0, 8500.0, 9100.0, 10200.0),
+            inputEventsTotal = 1000L,
+            reportsSentTotal = 800L,
+            reportsFailedTotal = 0L,
+            reportsRetriedTotal = 1L,
+            coalescedMotionTotal = 200L,
+            currentQueueDepth = 0,
+            maxQueueDepth = 4,
+            inputEventsPerSec = 120.0,
+            reportsPerSec = 118.0
+        )
+        composeTestRule.setContent {
+            AirLinkTheme {
+                Box(Modifier.fillMaxSize().background(DarkBackground)) {
+                    DiagnosticsScreen(
+                        bluetoothDiagnostics = BluetoothDiagnostics(connectAttempts = 2, connectSuccesses = 2),
+                        onSample = { sample },
+                        onReset = {},
+                        onBack = {}
+                    )
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/airlink-screenshots/diagnostics.png")
+    }
+
+    @Test
+    fun gesture_config_screen_renders() {
+        composeTestRule.setContent {
+            AirLinkTheme {
+                Box(Modifier.fillMaxSize().background(DarkBackground)) {
+                    GestureConfigScreen(settings = UserSettings(), onUpdate = {}, onBack = {})
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/airlink-screenshots/gestures.png")
+    }
+
+    @Test
+    fun shortcut_editor_screen_renders() {
+        composeTestRule.setContent {
+            AirLinkTheme {
+                Box(Modifier.fillMaxSize().background(DarkBackground)) {
+                    ShortcutEditorScreen(
+                        hostOs = HostOs.WINDOWS,
+                        customShortcuts = listOf(CustomShortcut("1", "DevTools", HidKeyCodes.MOD_LEFT_CTRL.toInt() or HidKeyCodes.MOD_LEFT_SHIFT.toInt(), HidKeyCodes.KEY_I)),
+                        onTriggerAction = {},
+                        onTriggerCustom = {},
+                        onSaveCustom = {},
+                        onDeleteCustom = {},
+                        onBack = {}
+                    )
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/airlink-screenshots/shortcuts.png")
+    }
+
+    @Test
+    fun more_screen_renders() {
+        composeTestRule.setContent {
+            AirLinkTheme {
+                Box(Modifier.fillMaxSize().background(DarkBackground)) {
+                    MoreScreen(onNavigate = {})
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/airlink-screenshots/more.png")
     }
 }
