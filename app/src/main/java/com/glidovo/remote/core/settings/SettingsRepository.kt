@@ -7,7 +7,6 @@ import com.glidovo.remote.core.input.PointerMode
 import com.glidovo.remote.core.input.SmoothingMode
 import com.glidovo.remote.core.sensors.AirMouseActivationMode
 import com.glidovo.remote.core.sensors.GyroFilterMode
-import com.glidovo.remote.core.transport.ConnectionMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,6 +26,16 @@ class SettingsRepository(context: Context) {
     private fun loadSettings(): UserSettings {
         val src = if (prefs.all.isNotEmpty()) prefs else legacyPrefsChain.firstOrNull { it.all.isNotEmpty() } ?: prefs
         val d = UserSettings()
+        var smoothing = SmoothingMode.entries.firstOrNull { it.name == src.getString(KEY_SMOOTHING_MODE, null) } ?: d.smoothingMode
+        if (!prefs.getBoolean(KEY_CURSOR_SMOOTHING_MIGRATED_V120, false)) {
+            if (smoothing == SmoothingMode.ADAPTIVE_LIGHT) {
+                smoothing = SmoothingMode.OFF
+            }
+            prefs.edit()
+                .putString(KEY_SMOOTHING_MODE, smoothing.name)
+                .putBoolean(KEY_CURSOR_SMOOTHING_MIGRATED_V120, true)
+                .apply()
+        }
         return UserSettings(
             performanceProfile = PerformanceProfile.fromName(src.getString(KEY_PROFILE, null)),
             mouseSensitivity = src.getFloat(KEY_MOUSE_SENSITIVITY, d.mouseSensitivity),
@@ -34,7 +43,7 @@ class SettingsRepository(context: Context) {
             independentAxisSensitivity = src.getBoolean(KEY_INDEP_AXIS, d.independentAxisSensitivity),
             accelerationCurve = src.getFloat(KEY_ACCELERATION, d.accelerationCurve),
             pointerMode = PointerMode.entries.firstOrNull { it.name == src.getString(KEY_POINTER_MODE, null) } ?: d.pointerMode,
-            smoothingMode = SmoothingMode.entries.firstOrNull { it.name == src.getString(KEY_SMOOTHING_MODE, null) } ?: d.smoothingMode,
+            smoothingMode = smoothing,
             deadZoneDp = src.getFloat(KEY_DEAD_ZONE_DP, d.deadZoneDp),
             scrollSensitivity = src.getFloat(KEY_SCROLL_SENSITIVITY, d.scrollSensitivity),
             naturalScroll = src.getBoolean(KEY_NATURAL_SCROLL, d.naturalScroll),
@@ -68,7 +77,6 @@ class SettingsRepository(context: Context) {
             customShortcuts = decodeCustomShortcuts(src.getString(KEY_CUSTOM_SHORTCUTS, null)),
             onboardingDone = src.getBoolean(KEY_ONBOARDING_DONE, d.onboardingDone),
             lastConnectedDeviceAddress = src.getString(KEY_LAST_DEVICE, null),
-            preferredConnectionMode = ConnectionMode.fromName(src.getString(KEY_CONNECTION_MODE, null)),
             dismissedUpdateTag = src.getString(KEY_DISMISSED_UPDATE_TAG, null),
             lastUpdateCheckMs = src.getLong(KEY_LAST_UPDATE_CHECK_MS, d.lastUpdateCheckMs)
         )
@@ -117,7 +125,6 @@ class SettingsRepository(context: Context) {
             putString(KEY_CUSTOM_SHORTCUTS, encodeCustomShortcuts(newSettings.customShortcuts))
             putBoolean(KEY_ONBOARDING_DONE, newSettings.onboardingDone)
             putString(KEY_LAST_DEVICE, newSettings.lastConnectedDeviceAddress)
-            putString(KEY_CONNECTION_MODE, newSettings.preferredConnectionMode.name)
             putString(KEY_DISMISSED_UPDATE_TAG, newSettings.dismissedUpdateTag)
             putLong(KEY_LAST_UPDATE_CHECK_MS, newSettings.lastUpdateCheckMs)
             apply()
@@ -228,8 +235,8 @@ class SettingsRepository(context: Context) {
         private const val KEY_SNIPPETS = "snippets"
         private const val KEY_CUSTOM_SHORTCUTS = "custom_shortcuts"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
-        private const val KEY_CONNECTION_MODE = "preferred_connection_mode"
         private const val KEY_DISMISSED_UPDATE_TAG = "dismissed_update_tag"
         private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
+        private const val KEY_CURSOR_SMOOTHING_MIGRATED_V120 = "cursor_smoothing_migrated_v120"
     }
 }

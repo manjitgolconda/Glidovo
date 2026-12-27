@@ -1,5 +1,6 @@
 package com.glidovo.remote.features.touchpad
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.view.InputDevice
 import androidx.compose.animation.AnimatedVisibility
@@ -12,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalView
@@ -61,24 +62,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.glidovo.remote.core.gesture.GestureConfig
-import com.glidovo.remote.core.gesture.GestureEngine
-import com.glidovo.remote.core.gesture.GestureListener
-import com.glidovo.remote.core.gesture.PointerSample
+import com.glidovo.remote.core.gesture.ScrollAxis
 import com.glidovo.remote.core.gesture.SwipeDirection
 import com.glidovo.remote.ui.theme.AppTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 
+private const val TAP_TIMEOUT_MS = 220L
+private const val MULTI_TAP_TIMEOUT_MS = 300L
+private const val DOUBLE_TAP_RADIUS_DP = 64f
+private const val SWIPE_DISTANCE_DP = 56f
+private const val PINCH_STEP_DP = 32f
+private const val AXIS_LOCK_RATIO = 1.8f
 private const val FLING_MIN_DP_PER_MS = 0.35f
 private const val FLING_STOP_DP_PER_MS = 0.02f
 private const val FLING_DECAY_TAU_MS = 325f
-private const val MAX_TRACKED_POINTERS = 10
 
+private fun lockAxis(v: Offset, axis: ScrollAxis): Offset = when (axis) {
+    ScrollAxis.VERTICAL -> Offset(0f, v.y)
+    ScrollAxis.HORIZONTAL -> Offset(v.x, 0f)
+    else -> v
+}
+
+@SuppressLint("WrongConstant")
 @Composable
 fun TouchpadView(
     isConnected: Boolean,
@@ -106,6 +117,7 @@ fun TouchpadView(
     showDotGrid: Boolean = true,
     reducedEffects: Boolean = false
 ) {
+    // Gesture code runs in a long-lived pointerInput coroutine, so it must read the latest values.
     val curTapToClick by rememberUpdatedState(tapToClick)
     val curTapToDrag by rememberUpdatedState(tapToDrag)
     val curInertia by rememberUpdatedState(scrollInertia)
@@ -113,30 +125,30 @@ fun TouchpadView(
     val curLongPressMs by rememberUpdatedState(longPressMs)
     val curLongPressRight by rememberUpdatedState(longPressRightClick)
     val curPinchZoom by rememberUpdatedState(pinchToZoom)
-    val curPalmReject by rememberUpdatedState(palmRejection)
-    val curOnDown by rememberUpdatedState(onPointerDown)
-    val curOnMove by rememberUpdatedState(onPointerMove)
-    val curOnScroll by rememberUpdatedState(onScroll)
-    val curOnTap by rememberUpdatedState(onTap)
-    val curOnTapDrag by rememberUpdatedState(onTapDrag)
-    val curOnMultiSwipe by rememberUpdatedState(onMultiSwipe)
-    val curOnLongPress by rememberUpdatedState(onLongPress)
-    val curOnPinchZoom by rememberUpdatedState(onPinchZoom)
-    val curOnTiming by rememberUpdatedState(onGestureTimingNs)
+    val curReducedEffects by rememberUpdatedState(reducedEffects)
+    val pointerDown by rememberUpdatedState(onPointerDown)
+    val pointerMove by rememberUpdatedState(onPointerMove)
+    val scroll by rememberUpdatedState(onScroll)
+    val tap by rememberUpdatedState(onTap)
+    val tapDrag by rememberUpdatedState(onTapDrag)
+    val multiSwipe by rememberUpdatedState(onMultiSwipe)
+    val longPress by rememberUpdatedState(onLongPress)
+    val pinchZoom by rememberUpdatedState(onPinchZoom)
 
     val scope = rememberCoroutineScope()
+    // Read only in the draw phase, so per-event updates redraw without recomposing.
     val touchPoints = remember { mutableStateOf(emptyList<Offset>()) }
     val lastPoints = remember { arrayOf(emptyList<Offset>()) }
     var isTouching by remember { mutableStateOf(false) }
     var isScrolling by remember { mutableStateOf(false) }
     var hasTouched by remember { mutableStateOf(false) }
 
-    // Request unbuffered pointer dispatch using SOURCE_CLASS_POINTER (satisfies SDK 36.1 Lint
-    // annotation while eliminating up to one frame of VSync batching on API 30+).
+    // Deliver touch events as soon as the digitizer produces them instead of batching them to
+    // the next display frame (restored from proven 041413f baseline: removes 8-16 ms batching lag).
     val view = LocalView.current
     DisposableEffect(view) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER)
+            view.requestUnbufferedDispatch(InputDevice.SOURCE_TOUCHSCREEN)
         }
         onDispose {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -215,16 +227,16 @@ fun TouchpadView(
             .pointerInput(Unit) {
                 val slop = viewConfiguration.touchSlop
                 val pxPerDp = density
-                val samples = ArrayList<PointerSample>(MAX_TRACKED_POINTERS)
-                val velocity = VelocityTracker()
-                var inertiaJob: Job? = null
-                var tapTimerJob: Job? = null
+                var lastTapUpTime = 0L
+                var lastTapPos = Offset.Zero
+                var pendingTap: Job? = null
+                var inertia: Job? = null
                 var longPressJob: Job? = null
-                var scrollPos = Offset.Zero
-                var wasScrolling = false
+                val velocity = VelocityTracker()
+                val drawPts = ArrayList<Offset>(4)
 
                 fun startInertia(vxDpMs: Float, vyDpMs: Float) {
-                    inertiaJob = scope.launch {
+                    inertia = scope.launch {
                         var vx = vxDpMs
                         var vy = vyDpMs
                         var last = withFrameNanos { it }
@@ -236,147 +248,250 @@ fun TouchpadView(
                             vx *= decay
                             vy *= decay
                             if (hypot(vx, vy) < FLING_STOP_DP_PER_MS) break
-                            curOnScroll(vx * dt, vy * dt)
+                            scroll(vx * dt, vy * dt)
                         }
                     }
                 }
 
-                val engine = GestureEngine(
-                    listener = object : GestureListener {
-                        override fun onPointerDown() {
-                            inertiaJob?.cancel()
-                            tapTimerJob?.cancel()
-                            longPressJob?.cancel()
-                            velocity.resetTracking()
-                            scrollPos = Offset.Zero
-                            wasScrolling = false
-                            hasTouched = true
-                            curOnDown()
-                        }
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    inertia?.cancel()
+                    longPressJob?.cancel()
+                    hasTouched = true
+                    isTouching = true
+                    pointerDown()
 
-                        override fun onMove(dxDp: Float, dyDp: Float, eventTimeMs: Long) {
-                            curOnMove(dxDp, dyDp, eventTimeMs)
-                        }
+                    val start = down.uptimeMillis
+                    val doubleTapWindow = curDoubleTapMs
+                    val tapDragEnabled = curTapToClick && curTapToDrag && doubleTapWindow > 0L
+                    var candidate = tapDragEnabled &&
+                        pendingTap?.isActive == true &&
+                        start - lastTapUpTime < doubleTapWindow &&
+                        (down.position - lastTapPos).getDistance() < DOUBLE_TAP_RADIUS_DP * pxPerDp
+                    if (pendingTap?.isActive == true) {
+                        pendingTap?.cancel()
+                        if (!candidate) tap(1, 1)
+                    }
+                    pendingTap = null
 
-                        override fun onScroll(dxDp: Float, dyDp: Float) {
-                            wasScrolling = true
-                            scrollPos += Offset(dxDp * pxPerDp, dyDp * pxPerDp)
-                            velocity.addPosition(System.nanoTime() / 1_000_000L, scrollPos)
-                            curOnScroll(dxDp, dyDp)
-                        }
+                    var maxPointers = 1
+                    var travel = 0f
+                    var dragging = false
+                    var longPressFired = false
+                    var multiTravel = 0f
+                    var axis = ScrollAxis.UNDECIDED
+                    var axisProbe = Offset.Zero
+                    var swipeAccum = Offset.Zero
+                    var swiped = false
+                    var pinchAccumDp = 0f
+                    var prevPinchDistPx = -1f
+                    var scrollPos = Offset.Zero
+                    velocity.resetTracking()
+                    var endTime = start
+                    var endPos = down.position
 
-                        override fun onTap(fingers: Int, count: Int) {
-                            curOnTap(fingers, count)
-                        }
-
-                        override fun onLongPress() {
-                            curOnLongPress()
-                        }
-
-                        override fun onTapDrag(active: Boolean) {
-                            curOnTapDrag(active)
-                        }
-
-                        override fun onPinchZoom(zoomIn: Boolean) {
-                            curOnPinchZoom(zoomIn)
-                        }
-
-                        override fun onMultiSwipe(fingers: Int, direction: SwipeDirection) {
-                            curOnMultiSwipe(fingers, direction)
-                        }
-
-                        override fun onVisualState(touching: Boolean, scrolling: Boolean, dragging: Boolean) {
-                            if (isTouching != touching) isTouching = touching
-                            if (isScrolling != scrolling) isScrolling = scrolling
+                    if (curLongPressRight && !candidate) {
+                        val lpDelay = curLongPressMs
+                        longPressJob = scope.launch {
+                            delay(lpDelay)
+                            if (isActive && maxPointers == 1 && !dragging && travel <= slop) {
+                                longPressFired = true
+                                longPress()
+                            }
                         }
                     }
-                )
 
-                awaitEachGesture {
                     while (true) {
                         val event = awaitPointerEvent()
                         val changes = event.changes
                         val n = changes.size
-                        var maxTime = 0L
                         var pressedCount = 0
+                        var firstIdx = -1
+                        var secondIdx = -1
 
-                        // Reuse list buffer instead of allocating via filter()/map().
-                        samples.clear()
-                        val limit = minOf(n, MAX_TRACKED_POINTERS)
-                        for (i in 0 until limit) {
+                        for (i in 0 until n) {
                             val c = changes[i]
-                            if (c.uptimeMillis > maxTime) maxTime = c.uptimeMillis
-                            val isPalm = c.type == PointerType.Touch && false // placeholder; Android MotionEvent size checked below
-                            if (c.pressed) pressedCount++
-                            samples.add(
-                                PointerSample(
-                                    id = c.id.value,
-                                    xPx = c.position.x,
-                                    yPx = c.position.y,
-                                    prevXPx = c.previousPosition.x,
-                                    prevYPx = c.previousPosition.y,
-                                    pressed = c.pressed,
-                                    prevPressed = c.previousPressed,
-                                    isPalm = isPalm
-                                )
-                            )
-                        }
-
-                        engine.config = GestureConfig(
-                            tapToClick = curTapToClick,
-                            tapToDrag = curTapToDrag,
-                            doubleTapWindowMs = curDoubleTapMs,
-                            longPressMs = curLongPressMs,
-                            longPressRightClick = curLongPressRight,
-                            pinchToZoom = curPinchZoom,
-                            palmRejection = curPalmReject,
-                            scrollInertia = curInertia,
-                            touchSlopPx = slop,
-                            pxPerDp = pxPerDp
-                        )
-
-                        if (pressedCount > 0 && !reducedEffects) {
-                            val pts = ArrayList<Offset>(pressedCount)
-                            for (i in 0 until samples.size) {
-                                if (samples[i].pressed) pts.add(Offset(samples[i].xPx, samples[i].yPx))
+                            if (c.uptimeMillis > endTime) endTime = c.uptimeMillis
+                            if (c.pressed) {
+                                if (firstIdx < 0) firstIdx = i else if (secondIdx < 0) secondIdx = i
+                                pressedCount++
                             }
-                            touchPoints.value = pts
-                            lastPoints[0] = pts
                         }
 
-                        val t0 = System.nanoTime()
-                        engine.processFrame(maxTime, samples, samples.size)
-                        curOnTiming(System.nanoTime() - t0)
+                        if (pressedCount > 0 && !curReducedEffects) {
+                            drawPts.clear()
+                            for (i in 0 until n) {
+                                val c = changes[i]
+                                if (c.pressed) drawPts.add(c.position)
+                            }
+                            val snapshot = ArrayList(drawPts)
+                            touchPoints.value = snapshot
+                            lastPoints[0] = snapshot
+                        }
 
-                        if (pressedCount == 1 && curLongPressRight && longPressJob?.isActive != true) {
-                            val deadline = maxTime + curLongPressMs
-                            longPressJob = scope.launch {
-                                delay(curLongPressMs)
-                                engine.checkTimers(deadline)
+                        if (pressedCount == 0) {
+                            if (n > 0) endPos = changes[0].position
+                            for (i in 0 until n) changes[i].consume()
+                            break
+                        }
+
+                        if (pressedCount > maxPointers) {
+                            maxPointers = pressedCount
+                            longPressJob?.cancel()
+                            if (candidate && !dragging) {
+                                tap(1, 1)
+                                candidate = false
+                            }
+                            prevPinchDistPx = -1f
+                            pinchAccumDp = 0f
+                        }
+
+                        when {
+                            maxPointers == 1 -> {
+                                val c = changes[firstIdx]
+                                if (c.previousPressed) {
+                                    val dx = c.position.x - c.previousPosition.x
+                                    val dy = c.position.y - c.previousPosition.y
+                                    if (dx != 0f || dy != 0f) {
+                                        travel += hypot(dx, dy)
+                                        if (travel > slop) longPressJob?.cancel()
+                                        if (candidate && !dragging && travel > slop) {
+                                            dragging = true
+                                            tapDrag(true)
+                                        }
+                                        if (!longPressFired) {
+                                            pointerMove(dx / pxPerDp, dy / pxPerDp, c.uptimeMillis)
+                                        }
+                                    }
+                                }
+                            }
+
+                            maxPointers == 2 -> {
+                                if (pressedCount >= 2 && secondIdx >= 0) {
+                                    val a = changes[firstIdx]
+                                    val b = changes[secondIdx]
+                                    if (a.previousPressed && b.previousPressed) {
+                                        val dx = ((a.position.x - a.previousPosition.x) + (b.position.x - b.previousPosition.x)) * 0.5f
+                                        val dy = ((a.position.y - a.previousPosition.y) + (b.position.y - b.previousPosition.y)) * 0.5f
+                                        val d = Offset(dx, dy)
+                                        multiTravel += hypot(dx, dy)
+
+                                        val curDist = hypot(b.position.x - a.position.x, b.position.y - a.position.y)
+                                        if (curPinchZoom && prevPinchDistPx >= 0f && !isScrolling) {
+                                            pinchAccumDp += (curDist - prevPinchDistPx) / pxPerDp
+                                            if (abs(pinchAccumDp) >= PINCH_STEP_DP) {
+                                                val zoomIn = pinchAccumDp > 0f
+                                                pinchZoom(zoomIn)
+                                                pinchAccumDp -= if (zoomIn) PINCH_STEP_DP else -PINCH_STEP_DP
+                                                axisProbe = Offset.Zero
+                                                multiTravel = 0f
+                                            }
+                                        }
+                                        prevPinchDistPx = curDist
+
+                                        scrollPos += d
+                                        velocity.addPosition(a.uptimeMillis, scrollPos)
+
+                                        if (axis == ScrollAxis.UNDECIDED) {
+                                            axisProbe += d
+                                            if (multiTravel > slop) {
+                                                axis = when {
+                                                    abs(axisProbe.y) > abs(axisProbe.x) * AXIS_LOCK_RATIO -> ScrollAxis.VERTICAL
+                                                    abs(axisProbe.x) > abs(axisProbe.y) * AXIS_LOCK_RATIO -> ScrollAxis.HORIZONTAL
+                                                    else -> ScrollAxis.FREE
+                                                }
+                                                isScrolling = true
+                                                val p = lockAxis(axisProbe, axis)
+                                                scroll(p.x / pxPerDp, p.y / pxPerDp)
+                                            }
+                                        } else {
+                                            val p = lockAxis(d, axis)
+                                            if (p.x != 0f || p.y != 0f) {
+                                                scroll(p.x / pxPerDp, p.y / pxPerDp)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            else -> {
+                                var sx = 0f
+                                var sy = 0f
+                                var movingCount = 0
+                                for (i in 0 until n) {
+                                    val c = changes[i]
+                                    if (c.pressed && c.previousPressed) {
+                                        sx += c.position.x - c.previousPosition.x
+                                        sy += c.position.y - c.previousPosition.y
+                                        movingCount++
+                                    }
+                                }
+                                if (movingCount > 0 && !swiped) {
+                                    val dx = sx / movingCount
+                                    val dy = sy / movingCount
+                                    multiTravel += hypot(dx, dy)
+                                    swipeAccum += Offset(dx, dy)
+                                    if (swipeAccum.getDistance() > SWIPE_DISTANCE_DP * pxPerDp) {
+                                        swiped = true
+                                        val dir = if (abs(swipeAccum.x) > abs(swipeAccum.y)) {
+                                            if (swipeAccum.x > 0f) SwipeDirection.RIGHT else SwipeDirection.LEFT
+                                        } else {
+                                            if (swipeAccum.y > 0f) SwipeDirection.DOWN else SwipeDirection.UP
+                                        }
+                                        multiSwipe(maxPointers.coerceAtMost(4), dir)
+                                    }
+                                }
                             }
                         }
 
                         for (i in 0 until n) changes[i].consume()
+                    }
 
-                        if (pressedCount == 0) {
-                            longPressJob?.cancel()
-                            touchPoints.value = emptyList()
-                            if (engine.hasPendingTap) {
-                                val wait = engine.pendingTapRemainingMs
-                                val fireAt = maxTime + wait
-                                tapTimerJob?.cancel()
-                                tapTimerJob = scope.launch {
-                                    delay(wait)
-                                    engine.checkTimers(fireAt)
+                    longPressJob?.cancel()
+                    isTouching = false
+                    touchPoints.value = emptyList()
+                    val duration = endTime - start
+                    when {
+                        dragging -> tapDrag(false)
+                        longPressFired -> Unit
+
+                        maxPointers == 1 -> {
+                            val isTap = travel <= slop && duration < TAP_TIMEOUT_MS
+                            if (candidate) {
+                                tap(1, if (isTap) 2 else 1)
+                            } else if (isTap && curTapToClick) {
+                                if (tapDragEnabled) {
+                                    lastTapUpTime = endTime
+                                    lastTapPos = endPos
+                                    pendingTap = scope.launch {
+                                        delay(doubleTapWindow)
+                                        tap(1, 1)
+                                    }
+                                } else {
+                                    tap(1, 1)
                                 }
                             }
-                            if (wasScrolling && curInertia) {
+                        }
+
+                        maxPointers == 2 -> {
+                            if (axis == ScrollAxis.UNDECIDED) {
+                                if (curTapToClick && multiTravel <= slop * 1.5f && duration < MULTI_TAP_TIMEOUT_MS) {
+                                    tap(2, 1)
+                                }
+                            } else if (curInertia) {
                                 val v = velocity.calculateVelocity()
-                                val vx = v.x / pxPerDp / 1000f
-                                val vy = v.y / pxPerDp / 1000f
+                                val locked = lockAxis(Offset(v.x, v.y), axis)
+                                val vx = locked.x / pxPerDp / 1000f
+                                val vy = locked.y / pxPerDp / 1000f
                                 if (hypot(vx, vy) > FLING_MIN_DP_PER_MS) startInertia(vx, vy)
                             }
-                            break
+                            isScrolling = false
+                        }
+
+                        else -> {
+                            if (!swiped && curTapToClick && multiTravel <= slop * 2f && duration < MULTI_TAP_TIMEOUT_MS) {
+                                tap(maxPointers.coerceAtMost(4), 1)
+                            }
                         }
                     }
                 }

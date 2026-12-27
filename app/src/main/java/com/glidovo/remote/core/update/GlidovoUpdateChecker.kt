@@ -15,8 +15,7 @@ data class ReleaseInfo(
     val publishedAt: String,
     val downloadUrl: String,
     val htmlUrl: String,
-    val assetSizeBytes: Long,
-    val desktopDownloadUrl: String? = null
+    val assetSizeBytes: Long
 )
 
 sealed interface UpdateCheckResult {
@@ -82,7 +81,6 @@ object GlidovoUpdateChecker {
             val htmlUrl = root.optString("html_url").trim().ifEmpty { AppInfo.RELEASES_URL }
 
             var downloadUrl = AppInfo.DIRECT_APK_DOWNLOAD_URL
-            var desktopUrl: String? = null
             var sizeBytes = 0L
             val assets = root.optJSONArray("assets")
             if (assets != null) {
@@ -94,8 +92,6 @@ object GlidovoUpdateChecker {
                         if (name.equals(AppInfo.APK_ASSET_NAME, ignoreCase = true) || name.endsWith(".apk", ignoreCase = true)) {
                             downloadUrl = url
                             sizeBytes = asset.optLong("size", 0L)
-                        } else if (name.equals(AppInfo.DESKTOP_RECEIVER_ASSET_NAME, ignoreCase = true)) {
-                            desktopUrl = url
                         }
                     }
                 }
@@ -108,8 +104,7 @@ object GlidovoUpdateChecker {
                 publishedAt = publishedAt,
                 downloadUrl = downloadUrl,
                 htmlUrl = htmlUrl,
-                assetSizeBytes = sizeBytes,
-                desktopDownloadUrl = desktopUrl
+                assetSizeBytes = sizeBytes
             )
             cachedResult = info
 

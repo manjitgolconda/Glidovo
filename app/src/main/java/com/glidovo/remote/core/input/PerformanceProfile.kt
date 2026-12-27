@@ -34,7 +34,7 @@ enum class PerformanceProfile(
         motionIntervalMs = 8L,
         defaultAcceleration = 1.25f,
         precisionScale = 0.72f,
-        smoothingMode = SmoothingMode.ADAPTIVE_LIGHT,
+        smoothingMode = SmoothingMode.OFF,
         gyroFilterMode = GyroFilterMode.ONE_EURO,
         gyroSamplingUs = 10_000
     ),
@@ -54,7 +54,7 @@ enum class PerformanceProfile(
         motionIntervalMs = 8L,
         defaultAcceleration = 1.0f,
         precisionScale = 0.65f,
-        smoothingMode = SmoothingMode.ADAPTIVE_SMOOTH,
+        smoothingMode = SmoothingMode.OFF,
         gyroFilterMode = GyroFilterMode.ONE_EURO,
         gyroSamplingUs = 10_000
     ),

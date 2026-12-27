@@ -5,7 +5,6 @@ import com.glidovo.remote.core.input.PointerMode
 import com.glidovo.remote.core.input.SmoothingMode
 import com.glidovo.remote.core.sensors.AirMouseActivationMode
 import com.glidovo.remote.core.sensors.GyroFilterMode
-import com.glidovo.remote.core.transport.ConnectionMode
 
 /** Accent colours offered in Settings (ARGB). Centered on Signal Red & White for AMOLED Black. */
 enum class AccentColor(val label: String, val argb: Long) {
@@ -29,7 +28,7 @@ data class UserSettings(
     val independentAxisSensitivity: Boolean = false,
     val accelerationCurve: Float = 1.25f,
     val pointerMode: PointerMode = PointerMode.ACCELERATED,
-    val smoothingMode: SmoothingMode = SmoothingMode.ADAPTIVE_LIGHT,
+    val smoothingMode: SmoothingMode = SmoothingMode.OFF,
     val deadZoneDp: Float = 0.18f,
     val scrollSensitivity: Float = 1.0f,
     val naturalScroll: Boolean = true,
@@ -63,7 +62,6 @@ data class UserSettings(
     val customShortcuts: List<CustomShortcut> = emptyList(),
     val onboardingDone: Boolean = false,
     val lastConnectedDeviceAddress: String? = null,
-    val preferredConnectionMode: ConnectionMode = ConnectionMode.BLUETOOTH,
     val dismissedUpdateTag: String? = null,
     val lastUpdateCheckMs: Long = 0L
 )

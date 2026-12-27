@@ -18,18 +18,9 @@ import com.glidovo.remote.core.hid.HidReports
 import com.glidovo.remote.core.input.PerformanceProfile
 import com.glidovo.remote.core.input.PointerAccelerator
 import com.glidovo.remote.core.performance.PerformanceMetrics
-import com.glidovo.remote.core.wifi.Glv2Codec
-import com.glidovo.remote.core.wifi.Glv2Crypto
-import com.glidovo.remote.core.wifi.Glv2Message
-import com.glidovo.remote.core.wifi.Glv2MessageType
-import com.glidovo.remote.core.wifi.Glv2UdpMotion
-import com.glidovo.remote.core.wifi.SequenceTracker
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,7 +28,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import javax.crypto.AEADBadTagException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -238,42 +228,6 @@ class StressAndProtocolTest {
         } finally {
             sender.shutdown()
         }
-    }
-
-    @Test
-    fun `glv2 protocol codec, sequence tracker, ECDH, HKDF, and AES-256-GCM verify integrity`() {
-        val alice = Glv2Crypto.createEphemeralKeyPair()
-        val bob = Glv2Crypto.createEphemeralKeyPair()
-        val s1 = Glv2Crypto.deriveEcdhSharedSecret(alice, Glv2Crypto.exportPublicKeySpki(bob))
-        val s2 = Glv2Crypto.deriveEcdhSharedSecret(bob, Glv2Crypto.exportPublicKeySpki(alice))
-        assertArrayEquals(s1, s2)
-
-        val cn = Glv2Crypto.randomBytes(16)
-        val sn = Glv2Crypto.randomBytes(16)
-        val keys1 = Glv2Crypto.deriveSessionKeys(s1, cn, sn)
-        val keys2 = Glv2Crypto.deriveSessionKeys(s2, cn, sn)
-        assertArrayEquals(keys1.udpSessionKey, keys2.udpSessionKey)
-
-        val motion = Glv2UdpMotion(0x1122334455667788L, 42, 123_456L, 5, -3, 1, -2)
-        val wire = Glv2Codec.encodeUdpMotion(motion, keys1.udpSessionKey)
-        assertEquals(Glv2Codec.UDP_WIRE_SIZE, wire.size)
-        assertEquals(motion, Glv2Codec.decodeUdpMotion(wire, keys2.udpSessionKey))
-
-        val tampered = wire.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 0xFF).toByte() }
-        assertEquals(null, Glv2Codec.decodeUdpMotion(tampered, keys2.udpSessionKey))
-
-        val msg = Glv2Message(Glv2MessageType.CONSUMER_KEY, 0, 7, byteArrayOf(0x00, 0xCD.toByte()))
-        val decoded = Glv2Codec.decodeInnerMessage(Glv2Codec.encodeInnerMessage(msg))
-        assertNotNull(decoded)
-        assertEquals(Glv2MessageType.CONSUMER_KEY, decoded!!.type)
-
-        val seq = SequenceTracker()
-        assertTrue(seq.acceptMotion(10))
-        assertFalse(seq.acceptMotion(10))
-        assertFalse(seq.acceptMotion(9))
-        assertTrue(seq.acceptMotion(13))
-        assertEquals(2L, seq.receivedCount)
-        assertEquals(4L, seq.droppedOrStaleCount)
     }
 
     @Test

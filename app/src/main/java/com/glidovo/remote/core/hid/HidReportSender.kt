@@ -116,7 +116,7 @@ class HidReportSender(
             pendingWheel += wheel
             pendingPan += pan
             if (coalesced) {
-                metrics.recordCoalescedMotion()
+                if (metrics.enabled) metrics.recordCoalescedMotion()
                 return
             }
             flushScheduled = true
@@ -142,10 +142,13 @@ class HidReportSender(
 
     private fun sendMouse(dx: Int = 0, dy: Int = 0, wheel: Int = 0, pan: Int = 0) {
         if (dx == 0 && dy == 0 && wheel == 0 && pan == 0) buttonsDirty = true
-        val t0 = System.nanoTime()
-        HidReports.encodeMouseInto(mouseBuf, buttons, dx, dy, wheel, pan)
-        val t1 = System.nanoTime()
-        metrics.recordReportGeneration(t1 - t0)
+        if (metrics.enabled) {
+            val t0 = System.nanoTime()
+            HidReports.encodeMouseInto(mouseBuf, buttons, dx, dy, wheel, pan)
+            metrics.recordReportGeneration(System.nanoTime() - t0)
+        } else {
+            HidReports.encodeMouseInto(mouseBuf, buttons, dx, dy, wheel, pan)
+        }
         send(HidConstants.REPORT_ID_MOUSE, mouseBuf, isMouseReport = true)
         lastMouseSendAt = SystemClock.uptimeMillis()
     }
@@ -218,7 +221,7 @@ class HidReportSender(
                 val count = minOf(sequence.size, room)
                 for (i in 0 until count) bulkOps.addLast(sequence[i])
             }
-            metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
+            if (metrics.enabled) metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
             if (!draining) drain()
         }
     }
@@ -230,7 +233,7 @@ class HidReportSender(
             bulkKeyActive = false
             heldKeys.clear()
             if (transport.isReady()) sendKeyboard()
-            metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
+            if (metrics.enabled) metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
         }
     }
 
@@ -239,9 +242,13 @@ class HidReportSender(
         val down = Op(KEY_HOLD_MS, isBulkKeyDown = bulk) {
             if (mods != 0 && (currentModifiers() and mods) != mods) {
                 keyboardDirty = true
-                val t0 = System.nanoTime()
-                HidReports.encodeKeyboardInto(keyboardBuf, currentModifiers() or mods, heldKeys.keys)
-                metrics.recordReportGeneration(System.nanoTime() - t0)
+                if (metrics.enabled) {
+                    val t0 = System.nanoTime()
+                    HidReports.encodeKeyboardInto(keyboardBuf, currentModifiers() or mods, heldKeys.keys)
+                    metrics.recordReportGeneration(System.nanoTime() - t0)
+                } else {
+                    HidReports.encodeKeyboardInto(keyboardBuf, currentModifiers() or mods, heldKeys.keys)
+                }
                 send(HidConstants.REPORT_ID_KEYBOARD, keyboardBuf, isMouseReport = false)
             }
             heldKeys.remove(keyCode)
@@ -263,9 +270,13 @@ class HidReportSender(
 
     private fun sendKeyboard() {
         keyboardDirty = true
-        val t0 = System.nanoTime()
-        HidReports.encodeKeyboardInto(keyboardBuf, currentModifiers(), heldKeys.keys)
-        metrics.recordReportGeneration(System.nanoTime() - t0)
+        if (metrics.enabled) {
+            val t0 = System.nanoTime()
+            HidReports.encodeKeyboardInto(keyboardBuf, currentModifiers(), heldKeys.keys)
+            metrics.recordReportGeneration(System.nanoTime() - t0)
+        } else {
+            HidReports.encodeKeyboardInto(keyboardBuf, currentModifiers(), heldKeys.keys)
+        }
         send(HidConstants.REPORT_ID_KEYBOARD, keyboardBuf, isMouseReport = false)
     }
 
@@ -282,9 +293,13 @@ class HidReportSender(
     )
 
     private fun sendConsumer(usage: Int) {
-        val t0 = System.nanoTime()
-        HidReports.encodeConsumerInto(consumerBuf, usage)
-        metrics.recordReportGeneration(System.nanoTime() - t0)
+        if (metrics.enabled) {
+            val t0 = System.nanoTime()
+            HidReports.encodeConsumerInto(consumerBuf, usage)
+            metrics.recordReportGeneration(System.nanoTime() - t0)
+        } else {
+            HidReports.encodeConsumerInto(consumerBuf, usage)
+        }
         send(HidConstants.REPORT_ID_CONSUMER, consumerBuf, isMouseReport = false)
     }
 
@@ -310,7 +325,7 @@ class HidReportSender(
             buttons = 0
             stickyModifiers = 0
             heldKeys.clear()
-            metrics.updateQueueDepth(0)
+            if (metrics.enabled) metrics.updateQueueDepth(0)
             if (transport.isReady()) {
                 HidReports.encodeMouseInto(mouseBuf, 0, 0, 0, 0, 0)
                 HidReports.encodeKeyboardInto(keyboardBuf, 0, emptyList())
@@ -332,7 +347,7 @@ class HidReportSender(
     private fun enqueueUrgent(vararg newOps: Op) {
         handler.post {
             for (op in newOps) urgentOps.addLast(op)
-            metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
+            if (metrics.enabled) metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
             if (!draining) drain()
         }
     }
@@ -353,7 +368,7 @@ class HidReportSender(
             val op = nextOp() ?: break
             if (op.isBulkKeyDown) bulkKeyActive = true
             if (op.isBulkKeyUp) bulkKeyActive = false
-            metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
+            if (metrics.enabled) metrics.updateQueueDepth(urgentOps.size + bulkOps.size)
 
             flushMotion()
             op.action()
@@ -364,7 +379,7 @@ class HidReportSender(
             }
         }
         draining = false
-        metrics.updateQueueDepth(0)
+        if (metrics.enabled) metrics.updateQueueDepth(0)
         if (keyboardDirty || buttonsDirty || consumerDirty) {
             handler.removeCallbacks(syncRunnable)
             handler.postDelayed(syncRunnable, SYNC_DELAY_MS)
@@ -387,26 +402,32 @@ class HidReportSender(
 
     private fun send(reportId: Byte, data: ByteArray, isMouseReport: Boolean) {
         val maxAttempts = 2
+        val record = metrics.enabled
         for (attempt in 0 until maxAttempts) {
             if (!transport.isReady()) return
-            val t0 = System.nanoTime()
+            val t0 = if (record) System.nanoTime() else 0L
             val ok = try {
                 transport.send(reportId, data)
             } catch (e: Exception) {
                 Log.w(TAG, "sendReport($reportId) failed", e)
                 false
             }
-            val t1 = System.nanoTime()
             if (ok) {
-                metrics.recordReportSubmission(t1 - t0, isMouseReport, succeeded = true, nowNs = t1)
+                if (record) {
+                    val t1 = System.nanoTime()
+                    metrics.recordReportSubmission(t1 - t0, isMouseReport, succeeded = true, nowNs = t1)
+                }
                 return
             }
             if (attempt < maxAttempts - 1) {
-                metrics.recordRetry()
+                if (record) metrics.recordRetry()
                 Log.v(TAG, "sendReport($reportId) rejected (attempt ${attempt + 1}), retrying")
                 SystemClock.sleep(SEND_RETRY_DELAY_MS)
             } else {
-                metrics.recordReportSubmission(t1 - t0, isMouseReport, succeeded = false, nowNs = t1)
+                if (record) {
+                    val t1 = System.nanoTime()
+                    metrics.recordReportSubmission(t1 - t0, isMouseReport, succeeded = false, nowNs = t1)
+                }
                 Log.v(TAG, "sendReport($reportId) failed after $maxAttempts attempts")
             }
         }

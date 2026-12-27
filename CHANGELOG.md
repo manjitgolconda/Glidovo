@@ -147,3 +147,23 @@ Branch: `feature/airlink-development`.
 - Added **Connections** (`Bluetooth / Wi-Fi / Hotspot`, QR scanner, Manual IP + PIN, Trusted Hosts, live RTT/loss dashboard, Desktop Receiver download card) and **System Controls** (confirmation for Sleep/Restart/Shutdown) screens.
 - Added `.github/workflows/desktop.yml` and updated `.github/workflows/release.yml` for `Glidovo.apk` + `Glidovo-Receiver-Windows-x64.exe` + `SHA256SUMS.txt`.
 - Verified locally: Desktop `7/7` xUnit tests (including live TCP+UDP loopback), Android `75/75` unit tests, `0` lint errors, `0` `UnusedResources`, `16/16` screenshots, and both release artifacts built.
+
+---
+
+## Glidovo v1.1.1 — Automatic In-App Update Popup (2026-12-27 IST)
+- Added throttled (6-hour) foreground launch check and AMOLED **Update Available** dialog with **Download Update**, **Later**, and **Skip** controls.
+- Persisted `dismissedUpdateTag` and `lastUpdateCheckMs` locally; offline/error responses are ignored silently.
+
+---
+
+## Glidovo v1.2.0 — Bluetooth-Only Streamline & Cursor Responsiveness Rollback (2026-12-27 IST)
+- **Selective cursor-pipeline rollback (Option A, from `041413f`):**
+  - Restored direct zero-allocation `awaitEachGesture` touch loop and `InputDevice.SOURCE_TOUCHSCREEN` unbuffered dispatch in `TouchpadView.kt` (eliminating 8–16 ms VSync batching and per-event `GestureConfig` / `PointerSample` allocations).
+  - Restored zero-lag default `SmoothingMode.OFF` in `UserSettings` and `PerformanceProfile` (`BALANCED`, `PRECISION`), with a one-time `cursor_smoothing_migrated_v120` migration resetting legacy `ADAPTIVE_LIGHT` defaults to `OFF` while preserving all user and OTA preferences.
+  - Gated `System.nanoTime()` and `PerformanceMetrics` ring-buffer locks behind `metrics.enabled` (off by default, auto-enabled only while `DiagnosticsScreen` is open).
+- **Removed Wi-Fi, Hotspot & Desktop Receiver:**
+  - Removed Wi-Fi mode, Hotspot mode, System Controls screen, GLV2 protocol, and the Windows Desktop Receiver (`desktop/`) to keep Glidovo lean and focused on zero-setup Bluetooth HID.
+  - Removed `CAMERA`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `ACCESS_NETWORK_STATE`, and `zxing-android-embedded` dependency (keeping `zxing-core` for Share Glidovo QR generation and `INTERNET` solely for GitHub Releases update checks).
+  - Removed the Windows build job from `.github/workflows/release.yml` and deleted `.github/workflows/desktop.yml` and obsolete Wi-Fi/desktop documentation.
+- **Preserved 100% of `v1.1.1` OTA Update System:**
+  - Kept automatic 6-hour launch check, AMOLED **Update Available** pop-up (`Download Update`, `Later`, `Skip`), manual **Check for Updates**, GitHub Releases API integration, ETag caching, Share Glidovo suite, and About/Privacy/Legal screens unchanged.

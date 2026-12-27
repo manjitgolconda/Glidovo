@@ -22,13 +22,7 @@ import com.glidovo.remote.core.performance.PerformanceSnapshot
 import com.glidovo.remote.core.settings.CustomShortcut
 import com.glidovo.remote.core.settings.HostOs
 import com.glidovo.remote.core.settings.UserSettings
-import com.glidovo.remote.core.transport.ConnectionMode
-import com.glidovo.remote.core.transport.TransportMetrics
 import com.glidovo.remote.core.update.ReleaseInfo
-import com.glidovo.remote.core.wifi.DiscoveredDesktop
-import com.glidovo.remote.core.wifi.WifiConnectionState
-import com.glidovo.remote.features.system.SystemControlsScreen
-import com.glidovo.remote.features.wifi.WifiConnectionScreen
 import com.glidovo.remote.features.about.AboutGlidovoScreen
 import com.glidovo.remote.features.about.LegalInformationScreen
 import com.glidovo.remote.features.about.PrivacyPolicyScreen
@@ -360,50 +354,6 @@ class GlidovoUiScreenshotTest {
             }
         }
         composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/glidovo-screenshots/privacy_policy.png")
-    }
-
-    @Test
-    fun wifi_connection_screen_renders() {
-        composeTestRule.setContent {
-            GlidovoTheme {
-                Box(Modifier.fillMaxSize().background(DarkBackground)) {
-                    WifiConnectionScreen(
-                        selectedMode = ConnectionMode.WIFI,
-                        wifiState = WifiConnectionState.Disconnected,
-                        wifiMetrics = TransportMetrics(activeTransport = ConnectionMode.WIFI),
-                        discovered = listOf(
-                            DiscoveredDesktop("srv-1", "LENOVO-WIN11", "192.168.1.42", 48720, "Windows", "1.1.0", "mouse,kb,udp", "mDNS")
-                        ),
-                        trustedHosts = emptyList(),
-                        isScanning = false,
-                        diagnosticMessage = null,
-                        onSelectMode = {},
-                        onRefresh = {},
-                        onOpenBluetoothDevices = {},
-                        onQrScanned = {},
-                        onConnectPin = { _, _, _, _ -> },
-                        onConnectTrusted = {},
-                        onDisconnectWifi = {},
-                        onRevokeTrusted = {},
-                        onMessage = {},
-                        onBack = {}
-                    )
-                }
-            }
-        }
-        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/glidovo-screenshots/wifi_connection.png")
-    }
-
-    @Test
-    fun system_controls_screen_renders() {
-        composeTestRule.setContent {
-            GlidovoTheme {
-                Box(Modifier.fillMaxSize().background(DarkBackground)) {
-                    SystemControlsScreen(onAction = {}, onBack = {})
-                }
-            }
-        }
-        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/glidovo-screenshots/system_controls.png")
     }
 
     @Test

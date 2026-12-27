@@ -85,6 +85,7 @@ class SettingsRepositoryTest {
         repo2.resetToDefaults()
         val afterReset = repo2.settings.value
         assertEquals(PerformanceProfile.BALANCED, afterReset.performanceProfile)
+        assertEquals(SmoothingMode.OFF, afterReset.smoothingMode)
         assertEquals(listOf("git status", "hello@glidovo"), afterReset.snippets)
         assertEquals(listOf(shortcut), afterReset.customShortcuts)
         assertEquals("AA:BB:CC:DD:EE:FF", afterReset.lastConnectedDeviceAddress)

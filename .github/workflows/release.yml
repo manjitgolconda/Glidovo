@@ -47,26 +47,8 @@ jobs:
           name: release-android
           path: Glidovo.apk
 
-  build-windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "8.0.x"
-      - run: dotnet test desktop/Glidovo.Desktop.sln -c Release --nologo
-      - run: >
-          dotnet publish desktop/src/Glidovo.Receiver/Glidovo.Receiver.csproj
-          -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -o desktop/publish
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-windows
-          path: desktop/publish/Glidovo-Receiver-Windows-x64.exe
-
   publish-release:
-    needs: [build-android, build-windows]
+    needs: [build-android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -78,7 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd artifacts
-          sha256sum Glidovo.apk Glidovo-Receiver-Windows-x64.exe > SHA256SUMS.txt
+          sha256sum Glidovo.apk > SHA256SUMS.txt
           TAG="${GITHUB_REF_NAME}"
           cat <<EOF > release_notes.md
           ## Glidovo ${TAG}
@@ -87,12 +69,10 @@ jobs:
 
           ### Direct Downloads
           - [Android APK (Glidovo.apk)](https://github.com/${{ github.repository }}/releases/latest/download/Glidovo.apk)
-          - [Windows Desktop Receiver (Glidovo-Receiver-Windows-x64.exe)](https://github.com/${{ github.repository }}/releases/latest/download/Glidovo-Receiver-Windows-x64.exe)
           - [SHA256SUMS.txt](https://github.com/${{ github.repository }}/releases/latest/download/SHA256SUMS.txt)
 
           Developed by **Manjit Golconda** · **ManjitGolconda Labs**
           EOF
-          gh release create "$TAG" Glidovo.apk Glidovo-Receiver-Windows-x64.exe SHA256SUMS.txt \
+          gh release create "$TAG" Glidovo.apk SHA256SUMS.txt \
             --title "Glidovo ${TAG}" --notes-file release_notes.md --latest
           curl -fIL "https://github.com/${{ github.repository }}/releases/latest/download/Glidovo.apk"
-          curl -fIL "https://github.com/${{ github.repository }}/releases/latest/download/Glidovo-Receiver-Windows-x64.exe"
