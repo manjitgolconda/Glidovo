@@ -137,3 +137,13 @@ Branch: `feature/airlink-development`.
 - Renamed legacy internal symbols (`GlidovoViewModel`, `GlidovoTheme`, `GlidovoApp`, `GlidovoBottomBar`, `GlidovoWifiProtocol`, `GlidovoUiScreenshotTest`).
 - Added `GlidovoBrandingAndConfigTest` and 3 new Compose screenshot tests (63/63 tests PASS, 0 lint errors, 0 `UnusedResources`).
 - Generated `docs/branding-audit.md`, `docs/developer-configuration.md`, `docs/branding-migration-report.md`, `docs/licence-verification.md`, and `docs/final-testing-report.md`.
+
+---
+
+## Glidovo v1.1.0 — Dual-Connectivity (Bluetooth + Wi-Fi + Hotspot) & Desktop Receiver (2026-12-27 IST)
+- Implemented **GLV2** local-network protocol (`protocol/glv2-spec.md`): ephemeral ECDH P-256 + HKDF-SHA256 + `AES-256-GCM`, TCP `48720` reliable channel, UDP `48720` high-frequency pointer channel, mDNS `_glidovo._tcp.local.` + UDP `48721` hotspot discovery.
+- Built native **Glidovo Desktop Receiver** (C# / .NET 8 WinForms under `desktop/`): Win32 `SendInput` controller with stuck-input failsafe (`3000 ms` watchdog), DPAPI encrypted trust store, QR/PIN pairing with PBKDF2 + brute-force lockout, HKCU startup toggle, AMOLED dashboard & system tray, and update checker.
+- Added Android unified transport architecture (`ConnectionMode`, `InputEvent`, `InputTransport`, `BluetoothTransport`, `WiFiTransport`, `ConnectionManager`, `NetworkPerformanceMonitor`, `SecurityManager` w/ Android Keystore, `DeviceDiscoveryManager`).
+- Added **Connections** (`Bluetooth / Wi-Fi / Hotspot`, QR scanner, Manual IP + PIN, Trusted Hosts, live RTT/loss dashboard, Desktop Receiver download card) and **System Controls** (confirmation for Sleep/Restart/Shutdown) screens.
+- Added `.github/workflows/desktop.yml` and updated `.github/workflows/release.yml` for `Glidovo.apk` + `Glidovo-Receiver-Windows-x64.exe` + `SHA256SUMS.txt`.
+- Verified locally: Desktop `7/7` xUnit tests (including live TCP+UDP loopback), Android `75/75` unit tests, `0` lint errors, `0` `UnusedResources`, `16/16` screenshots, and both release artifacts built.

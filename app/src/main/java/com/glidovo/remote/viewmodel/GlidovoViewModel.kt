@@ -28,6 +28,19 @@ import com.glidovo.remote.core.settings.SettingsRepository
 import com.glidovo.remote.core.settings.ShortcutAction
 import com.glidovo.remote.core.settings.UserSettings
 import com.glidovo.remote.core.settings.commandFor
+import com.glidovo.remote.core.hid.HidReportSender
+import com.glidovo.remote.core.transport.BluetoothTransport
+import com.glidovo.remote.core.transport.ConnectionManager
+import com.glidovo.remote.core.transport.ConnectionMode
+import com.glidovo.remote.core.transport.GlidovoSystemAction
+import com.glidovo.remote.core.transport.TransportMetrics
+import com.glidovo.remote.core.wifi.DeviceDiscoveryManager
+import com.glidovo.remote.core.wifi.DiscoveredDesktop
+import com.glidovo.remote.core.wifi.PairingQrPayload
+import com.glidovo.remote.core.wifi.SecurityManager
+import com.glidovo.remote.core.wifi.TrustedWifiHost
+import com.glidovo.remote.core.wifi.WiFiTransport
+import com.glidovo.remote.core.wifi.WifiConnectionState
 import com.glidovo.remote.features.airmouse.AirMouseController
 import com.glidovo.remote.ui.navigation.AppScreen
 import kotlinx.coroutines.Job
@@ -56,6 +69,24 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
     private val sender = hidManager.sender
     private val settingsRepository = SettingsRepository(application)
 
+    // Unified dual-connectivity (Bluetooth HID + GLV2 Wi-Fi / Hotspot)
+    private val wifiSecurityManager = SecurityManager(application)
+    val bluetoothTransport = BluetoothTransport(hidManager)
+    val wifiTransport = WiFiTransport(application, wifiSecurityManager, viewModelScope)
+    val discoveryManager = DeviceDiscoveryManager(application, viewModelScope)
+    val connectionManager = ConnectionManager(bluetoothTransport, wifiTransport)
+
+    val selectedConnectionMode: StateFlow<ConnectionMode> = connectionManager.selectedMode
+    val wifiState: StateFlow<WifiConnectionState> = wifiTransport.state
+    val wifiMetrics: StateFlow<TransportMetrics> = wifiTransport.metrics
+    val bluetoothMetrics: StateFlow<TransportMetrics> = bluetoothTransport.metrics
+    val discoveredDesktops: StateFlow<List<DiscoveredDesktop>> = discoveryManager.devices
+    val isScanningWifi: StateFlow<Boolean> = discoveryManager.isScanning
+    val discoveryDiagnostic: StateFlow<String?> = discoveryManager.diagnosticMessage
+
+    private val _trustedWifiHosts = MutableStateFlow(wifiSecurityManager.listTrustedHosts())
+    val trustedWifiHosts: StateFlow<List<TrustedWifiHost>> = _trustedWifiHosts.asStateFlow()
+
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         application.getSystemService(VibratorManager::class.java)?.defaultVibrator
     } else {
@@ -74,7 +105,7 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
     val bluetoothDiagnostics: StateFlow<BluetoothDiagnostics> = hidManager.diagnostics
 
     private val localMessages = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val messages: SharedFlow<String> = merge(hidManager.events, localMessages)
+    val messages: SharedFlow<String> = merge(hidManager.events, wifiTransport.events, localMessages)
         .shareIn(viewModelScope, SharingStarted.Eagerly)
 
     private val backStack = ArrayDeque<AppScreen>()
@@ -104,6 +135,11 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
     private var backgroundJob: Job? = null
 
     init {
+        hidManager.transportOverride = object : HidReportSender.Transport {
+            override fun isReady(): Boolean = connectionManager.isReady()
+            override fun send(reportId: Byte, data: ByteArray): Boolean = connectionManager.send(reportId, data)
+        }
+        connectionManager.selectMode(settings.value.preferredConnectionMode)
         hidManager.initialize()
 
         viewModelScope.launch {
@@ -141,9 +177,10 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
 
         viewModelScope.launch {
             connectionState.collect { state ->
+                bluetoothTransport.updateFromState(state)
                 if (state is HidConnectionState.Connected) {
                     settingsRepository.setLastConnectedDevice(state.address)
-                } else {
+                } else if (connectionManager.selectedMode.value == ConnectionMode.BLUETOOTH) {
                     physicalButtons = 0
                     _isDragLockActive.value = false
                     _isTapDragActive.value = false
@@ -152,7 +189,96 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
         }
+
+        viewModelScope.launch {
+            wifiState.collect { state ->
+                if (state is WifiConnectionState.Connected) {
+                    _trustedWifiHosts.value = wifiSecurityManager.listTrustedHosts()
+                    if (connectionManager.selectedMode.value == ConnectionMode.BLUETOOTH) {
+                        connectionManager.selectMode(state.mode)
+                    }
+                } else if (state is WifiConnectionState.Error) {
+                    localMessages.tryEmit(state.message)
+                }
+            }
+        }
     }
+
+    // ------------------------------------------------------------------
+    // Dual Connectivity (Bluetooth / Wi-Fi / Hotspot)
+    // ------------------------------------------------------------------
+
+    fun selectConnectionMode(mode: ConnectionMode) {
+        connectionManager.selectMode(mode)
+        wifiTransport.setConnectionMode(mode)
+        updateSettings { it.copy(preferredConnectionMode = mode) }
+        if (mode == ConnectionMode.WIFI || mode == ConnectionMode.HOTSPOT) {
+            discoveryManager.startDiscovery()
+        } else {
+            discoveryManager.stopDiscovery()
+        }
+    }
+
+    fun startWifiDiscovery() {
+        discoveryManager.startDiscovery()
+    }
+
+    fun connectWifiWithQr(rawJson: String) {
+        val payload = PairingQrPayload.parse(rawJson)
+        if (payload == null) {
+            localMessages.tryEmit("Invalid Glidovo pairing QR code.")
+            return
+        }
+        val mode = if (connectionManager.selectedMode.value == ConnectionMode.HOTSPOT) ConnectionMode.HOTSPOT else ConnectionMode.WIFI
+        connectionManager.selectMode(mode)
+        wifiTransport.connectWithQr(payload, mode)
+    }
+
+    fun connectWifiWithPin(host: String, port: Int, pin: String, label: String = host) {
+        val mode = if (connectionManager.selectedMode.value == ConnectionMode.HOTSPOT) ConnectionMode.HOTSPOT else ConnectionMode.WIFI
+        connectionManager.selectMode(mode)
+        wifiTransport.connectWithPin(host, port, pin, label, mode)
+    }
+
+    fun connectTrustedWifi(trusted: TrustedWifiHost) {
+        val mode = if (connectionManager.selectedMode.value == ConnectionMode.HOTSPOT) ConnectionMode.HOTSPOT else ConnectionMode.WIFI
+        connectionManager.selectMode(mode)
+        wifiTransport.connectTrusted(trusted, mode)
+    }
+
+    fun disconnectWifi() {
+        wifiTransport.disconnect()
+    }
+
+    fun revokeTrustedWifi(serverId: String) {
+        val current = wifiState.value as? WifiConnectionState.Connected
+        if (current?.serverId == serverId) wifiTransport.disconnect()
+        wifiSecurityManager.removeTrustedHost(serverId)
+        _trustedWifiHosts.value = wifiSecurityManager.listTrustedHosts()
+        localMessages.tryEmit("Trusted computer removed")
+    }
+
+    fun sendSystemAction(action: GlidovoSystemAction) {
+        if (connectionManager.selectedMode.value != ConnectionMode.BLUETOOTH && wifiTransport.isReady) {
+            haptic(Haptic.CLICK)
+            wifiTransport.sendSystemAction(action)
+            return
+        }
+        // Fallback to standard HID shortcut for Bluetooth hosts where applicable
+        val mapped = when (action) {
+            GlidovoSystemAction.LOCK -> ShortcutAction.LOCK_SCREEN
+            GlidovoSystemAction.SHOW_DESKTOP -> ShortcutAction.SHOW_DESKTOP
+            GlidovoSystemAction.SWITCH_APP -> ShortcutAction.SWITCH_APP
+            GlidovoSystemAction.TASK_MANAGER -> ShortcutAction.TASK_MANAGER
+            GlidovoSystemAction.SCREENSHOT -> ShortcutAction.SCREENSHOT
+            else -> null
+        }
+        if (mapped != null) performShortcut(mapped)
+        else localMessages.tryEmit("${action.label} requires Wi-Fi / Hotspot Desktop Receiver")
+    }
+
+    fun isAnyHostConnected(): Boolean =
+        connectionState.value is HidConnectionState.Connected || wifiState.value is WifiConnectionState.Connected
 
     // ------------------------------------------------------------------
     // Performance & Diagnostics
@@ -583,6 +709,8 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
 
     override fun onCleared() {
         super.onCleared()
+        discoveryManager.stopDiscovery()
+        wifiTransport.cleanup()
         airMouseController.stop()
         hidManager.cleanup()
     }

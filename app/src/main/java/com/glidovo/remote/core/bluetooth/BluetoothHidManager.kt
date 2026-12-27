@@ -90,15 +90,21 @@ class BluetoothHidManager(
     private var isReconnectAttempt = false
     private var reregisterAttempts = 0
 
+    fun sendRawReport(reportId: Byte, data: ByteArray): Boolean {
+        val proxy = hidDevice ?: return false
+        val host = connectedDevice ?: return false
+        return proxy.sendReport(host, reportId.toInt(), data)
+    }
+
+    @Volatile var transportOverride: HidReportSender.Transport? = null
+
     val sender = HidReportSender(
         transport = object : HidReportSender.Transport {
-            override fun isReady(): Boolean = hidDevice != null && connectedDevice != null
+            override fun isReady(): Boolean =
+                transportOverride?.isReady() ?: (hidDevice != null && connectedDevice != null)
 
-            override fun send(reportId: Byte, data: ByteArray): Boolean {
-                val proxy = hidDevice ?: return false
-                val host = connectedDevice ?: return false
-                return proxy.sendReport(host, reportId.toInt(), data)
-            }
+            override fun send(reportId: Byte, data: ByteArray): Boolean =
+                transportOverride?.send(reportId, data) ?: sendRawReport(reportId, data)
         },
         metrics = metrics
     )

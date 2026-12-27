@@ -1,14 +1,13 @@
 # Glidovo — Current State (GSD)
 
 - **Updated**: 2026-12-27 IST
-- **Official Identity**: **Glidovo** (`com.glidovo.remote`), `versionCode = 1`, `versionName = "1.0.0"`
-- **Developer / Organisation**: Manjit Golconda · ManjitGolconda Labs (Hyderabad, Telangana, India)
-- **GitHub Repository**: `https://github.com/manjitgolconda/Glidovo`
-- **Verification**:
-  - `lintDebug`: **PASS** (`0` errors, `0` `UnusedResources`, `20` warnings)
-  - `recordRoborazziDebug`: **PASS** (`14 / 14` fresh screenshots)
-  - `testDebugUnitTest`: **PASS** (`70 / 70` passed, `0` failed, `0` errors, `0` skipped)
-  - `assembleDebug assembleRelease`: **PASS** (`Glidovo-v1.0.0-debug.apk`, `Glidovo-v1.0.0-release-unsigned.apk`)
-- **Remaining Manual Actions**:
-  - Sign `Glidovo.apk` locally with existing keystore and publish GitHub Release `v1.0.0` (or configure GitHub Actions signing secrets and push tag `v1.0.0`).
-  - Verify live install, Windows 11 Bluetooth pairing, Share Glidovo, QR scanning, and manual Update Checker on a physical Android device.
+- **Current Version**: **Glidovo v1.1.0** (`com.glidovo.remote`, `versionCode = 2`) + **Glidovo Desktop Receiver v1.1.0** (C# / .NET 8 WinForms)
+- **Live GitHub Release**: `v1.0.0` at `https://github.com/manjitgolconda/Glidovo/releases/tag/v1.0.0`
+- **Local v1.1.0 Verification (NOT yet pushed — awaiting user approval)**:
+  - Desktop `dotnet test -c Release`: **PASS (`7 / 7`, including live TCP+UDP loopback)**
+  - Desktop `Glidovo-Receiver-Windows-x64.exe`: **BUILT (`161,966,336` bytes, unsigned)**
+  - Android `lintDebug`: **PASS (`0` errors, `0` `UnusedResources`, `22` warnings)**
+  - Android `recordRoborazziDebug`: **PASS (`16 / 16` screenshots)**
+  - Android `testDebugUnitTest`: **PASS (`75 / 75`)**
+  - Android `assembleDebug assembleRelease`: **PASS**
+- **Next Gate**: User approval to commit, push `main`, sign `Glidovo.apk` (`v1.1.0`), and publish GitHub Release `v1.1.0` with `Glidovo.apk`, `Glidovo-Receiver-Windows-x64.exe`, and `SHA256SUMS.txt`.

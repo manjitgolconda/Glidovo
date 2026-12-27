@@ -23,6 +23,6 @@ class ExampleRobolectricTest {
     assertEquals("ManjitGolconda Labs", AppInfo.ORGANISATION)
     assertEquals("Wireless control. Effortless connectivity.", AppInfo.TAGLINE)
     assertEquals("com.glidovo.remote.debug", BuildConfig.APPLICATION_ID)
-    assertTrue(BuildConfig.VERSION_NAME.startsWith("1.0.0"))
+    assertTrue(BuildConfig.VERSION_NAME.startsWith("1.1.0"))
   }
 }

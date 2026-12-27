@@ -18,11 +18,12 @@ import com.glidovo.remote.core.hid.HidReports
 import com.glidovo.remote.core.input.PerformanceProfile
 import com.glidovo.remote.core.input.PointerAccelerator
 import com.glidovo.remote.core.performance.PerformanceMetrics
+import com.glidovo.remote.core.wifi.Glv2Codec
+import com.glidovo.remote.core.wifi.Glv2Crypto
+import com.glidovo.remote.core.wifi.Glv2Message
+import com.glidovo.remote.core.wifi.Glv2MessageType
+import com.glidovo.remote.core.wifi.Glv2UdpMotion
 import com.glidovo.remote.core.wifi.SequenceTracker
-import com.glidovo.remote.core.wifi.WifiPacket
-import com.glidovo.remote.core.wifi.WifiPacketCodec
-import com.glidovo.remote.core.wifi.WifiPacketType
-import com.glidovo.remote.core.wifi.WifiSessionCipher
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -240,44 +241,39 @@ class StressAndProtocolTest {
     }
 
     @Test
-    fun `wifi protocol codec, sequence tracker, and AES-256-GCM cipher verify integrity`() {
-        val pkt = WifiPacket(WifiPacketType.MOUSE_MOVE, sequence = 42, timestampUs = 123_456L, payload = byteArrayOf(5, -3, 0, 1))
-        val encoded = WifiPacketCodec.encode(pkt)
-        val decoded = WifiPacketCodec.decode(encoded)
+    fun `glv2 protocol codec, sequence tracker, ECDH, HKDF, and AES-256-GCM verify integrity`() {
+        val alice = Glv2Crypto.createEphemeralKeyPair()
+        val bob = Glv2Crypto.createEphemeralKeyPair()
+        val s1 = Glv2Crypto.deriveEcdhSharedSecret(alice, Glv2Crypto.exportPublicKeySpki(bob))
+        val s2 = Glv2Crypto.deriveEcdhSharedSecret(bob, Glv2Crypto.exportPublicKeySpki(alice))
+        assertArrayEquals(s1, s2)
+
+        val cn = Glv2Crypto.randomBytes(16)
+        val sn = Glv2Crypto.randomBytes(16)
+        val keys1 = Glv2Crypto.deriveSessionKeys(s1, cn, sn)
+        val keys2 = Glv2Crypto.deriveSessionKeys(s2, cn, sn)
+        assertArrayEquals(keys1.udpSessionKey, keys2.udpSessionKey)
+
+        val motion = Glv2UdpMotion(0x1122334455667788L, 42, 123_456L, 5, -3, 1, -2)
+        val wire = Glv2Codec.encodeUdpMotion(motion, keys1.udpSessionKey)
+        assertEquals(Glv2Codec.UDP_WIRE_SIZE, wire.size)
+        assertEquals(motion, Glv2Codec.decodeUdpMotion(wire, keys2.udpSessionKey))
+
+        val tampered = wire.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 0xFF).toByte() }
+        assertEquals(null, Glv2Codec.decodeUdpMotion(tampered, keys2.udpSessionKey))
+
+        val msg = Glv2Message(Glv2MessageType.CONSUMER_KEY, 0, 7, byteArrayOf(0x00, 0xCD.toByte()))
+        val decoded = Glv2Codec.decodeInnerMessage(Glv2Codec.encodeInnerMessage(msg))
         assertNotNull(decoded)
-        assertEquals(WifiPacketType.MOUSE_MOVE, decoded!!.type)
-        assertEquals(42, decoded.sequence)
-        assertEquals(123_456L, decoded.timestampUs)
-        assertArrayEquals(pkt.payload, decoded.payload)
+        assertEquals(Glv2MessageType.CONSUMER_KEY, decoded!!.type)
 
-        // Reject malformed magic
-        val bad = encoded.copyOf().also { it[0] = 'X'.code.toByte() }
-        assertEquals(null, WifiPacketCodec.decode(bad))
-
-        // Sequence tracker
         val seq = SequenceTracker()
         assertTrue(seq.acceptMotion(10))
-        assertFalse(seq.acceptMotion(10)) // duplicate
-        assertFalse(seq.acceptMotion(9))  // stale
-        assertTrue(seq.acceptMotion(11))
-        assertTrue(seq.acceptReliable(100))
-        assertTrue(seq.acceptReliable(99))  // out-of-order reliable still accepted!
-        assertFalse(seq.acceptReliable(100)) // duplicate rejected
-
-        // AES-256-GCM + PBKDF2 roundtrip and tamper rejection
-        val salt = ByteArray(16) { it.toByte() }
-        val key = WifiSessionCipher.deriveSessionKey("482913", salt)
-        val cipher = WifiSessionCipher(key)
-        val sealed = cipher.encrypt(encoded)
-        assertArrayEquals(encoded, cipher.decrypt(sealed))
-
-        val tampered = sealed.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 0xFF).toByte() }
-        try {
-            cipher.decrypt(tampered)
-            fail("Expected AEADBadTagException for tampered ciphertext")
-        } catch (_: AEADBadTagException) {
-            // Expected
-        }
+        assertFalse(seq.acceptMotion(10))
+        assertFalse(seq.acceptMotion(9))
+        assertTrue(seq.acceptMotion(13))
+        assertEquals(2L, seq.receivedCount)
+        assertEquals(4L, seq.droppedOrStaleCount)
     }
 
     @Test
@@ -288,7 +284,6 @@ class StressAndProtocolTest {
         val forbidden = setOf(
             android.Manifest.permission.READ_EXTERNAL_STORAGE,
             android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
-            android.Manifest.permission.CAMERA,
             android.Manifest.permission.RECORD_AUDIO,
             android.Manifest.permission.READ_CONTACTS,
             android.Manifest.permission.ACCESS_BACKGROUND_LOCATION

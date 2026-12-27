@@ -25,10 +25,12 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,7 +75,9 @@ fun MoreScreen(
             Column {
                 SectionTitle("Control & Pairing")
                 AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(8.dp)) {
-                    MoreRow(Icons.Rounded.Bluetooth, "Devices & Pairing", "Manage hosts and discoverability") { onNavigate(AppScreen.DEVICES) }
+                    MoreRow(Icons.Rounded.Wifi, "Wi-Fi & Hotspot", "Connect to Glidovo Desktop Receiver (GLV2)") { onNavigate(AppScreen.WIFI) }
+                    MoreRow(Icons.Rounded.Bluetooth, "Bluetooth Devices", "Direct HID pairing & hosts") { onNavigate(AppScreen.DEVICES) }
+                    MoreRow(Icons.Rounded.PowerSettingsNew, "System Controls", "Lock, Desktop, Task Manager, Power") { onNavigate(AppScreen.SYSTEM_CONTROLS) }
                     MoreRow(Icons.Rounded.Keyboard, "Full Landscape Keyboard", "Desktop 6-row layout with side pad") { onNavigate(AppScreen.KEYBOARD) }
                     MoreRow(Icons.Rounded.Terminal, "Custom Shortcuts", "System actions & user-defined combos") { onNavigate(AppScreen.SHORTCUTS) }
                     MoreRow(Icons.Rounded.Gesture, "Gestures & Tutorial", "Multi-touch tuning & reference") { onNavigate(AppScreen.GESTURES) }

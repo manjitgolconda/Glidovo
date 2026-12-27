@@ -32,10 +32,12 @@ object AppInfo {
     const val GITHUB_USERNAME = "manjitgolconda"
     const val GITHUB_REPOSITORY = "manjitgolconda/Glidovo"
     const val APK_ASSET_NAME = "Glidovo.apk"
+    const val DESKTOP_RECEIVER_ASSET_NAME = "Glidovo-Receiver-Windows-x64.exe"
     const val REPOSITORY_URL = "https://github.com/$GITHUB_REPOSITORY"
     const val RELEASES_URL = "$REPOSITORY_URL/releases"
     const val LATEST_RELEASE_API_URL = "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest"
     const val DIRECT_APK_DOWNLOAD_URL = "$REPOSITORY_URL/releases/latest/download/$APK_ASSET_NAME"
+    const val DESKTOP_RECEIVER_DOWNLOAD_URL = "$REPOSITORY_URL/releases/latest/download/$DESKTOP_RECEIVER_ASSET_NAME"
     const val ISSUES_URL = "$REPOSITORY_URL/issues"
     const val PRIVACY_POLICY_URL = "$REPOSITORY_URL/blob/main/PRIVACY.md"
 

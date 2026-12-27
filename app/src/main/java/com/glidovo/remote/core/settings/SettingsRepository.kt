@@ -7,6 +7,7 @@ import com.glidovo.remote.core.input.PointerMode
 import com.glidovo.remote.core.input.SmoothingMode
 import com.glidovo.remote.core.sensors.AirMouseActivationMode
 import com.glidovo.remote.core.sensors.GyroFilterMode
+import com.glidovo.remote.core.transport.ConnectionMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,7 +67,8 @@ class SettingsRepository(context: Context) {
             snippets = decodeSnippets(src.getString(KEY_SNIPPETS, null)),
             customShortcuts = decodeCustomShortcuts(src.getString(KEY_CUSTOM_SHORTCUTS, null)),
             onboardingDone = src.getBoolean(KEY_ONBOARDING_DONE, d.onboardingDone),
-            lastConnectedDeviceAddress = src.getString(KEY_LAST_DEVICE, null)
+            lastConnectedDeviceAddress = src.getString(KEY_LAST_DEVICE, null),
+            preferredConnectionMode = ConnectionMode.fromName(src.getString(KEY_CONNECTION_MODE, null))
         )
     }
 
@@ -113,6 +115,7 @@ class SettingsRepository(context: Context) {
             putString(KEY_CUSTOM_SHORTCUTS, encodeCustomShortcuts(newSettings.customShortcuts))
             putBoolean(KEY_ONBOARDING_DONE, newSettings.onboardingDone)
             putString(KEY_LAST_DEVICE, newSettings.lastConnectedDeviceAddress)
+            putString(KEY_CONNECTION_MODE, newSettings.preferredConnectionMode.name)
             apply()
         }
         _settings.value = newSettings
@@ -221,5 +224,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_SNIPPETS = "snippets"
         private const val KEY_CUSTOM_SHORTCUTS = "custom_shortcuts"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
+        private const val KEY_CONNECTION_MODE = "preferred_connection_mode"
     }
 }

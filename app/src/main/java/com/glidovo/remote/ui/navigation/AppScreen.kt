@@ -13,11 +13,13 @@ enum class BottomTab(val label: String) {
 enum class AppScreen(val depth: Int) {
     REMOTE(0),
     DEVICES(1),
+    WIFI(1),
     SETTINGS(1),
     KEYBOARD(1),
     DIAGNOSTICS(2),
     GESTURES(2),
     SHORTCUTS(2),
+    SYSTEM_CONTROLS(2),
     HELP(2),
     ABOUT(2),
     PRIVACY_POLICY(2),

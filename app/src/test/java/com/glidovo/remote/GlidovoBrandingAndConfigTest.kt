@@ -87,11 +87,12 @@ class GlidovoBrandingAndConfigTest {
         val perms = info.requestedPermissions?.toSet().orEmpty()
         assertFalse(perms.contains(Manifest.permission.READ_EXTERNAL_STORAGE))
         assertFalse(perms.contains(Manifest.permission.WRITE_EXTERNAL_STORAGE))
-        assertFalse(perms.contains(Manifest.permission.CAMERA))
         assertFalse(perms.contains(Manifest.permission.RECORD_AUDIO))
         assertFalse(perms.contains(Manifest.permission.READ_CONTACTS))
         assertTrue(perms.contains(Manifest.permission.BLUETOOTH_CONNECT))
         assertTrue(perms.contains(Manifest.permission.INTERNET))
+        assertTrue(perms.contains(Manifest.permission.ACCESS_WIFI_STATE))
+        assertTrue(perms.contains(Manifest.permission.CAMERA))
 
         val fp = info.providers?.firstOrNull { it.authority == "${context.packageName}.fileprovider" }
         assertTrue("FileProvider must be registered", fp != null)

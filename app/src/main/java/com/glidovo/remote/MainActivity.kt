@@ -109,6 +109,8 @@ import com.glidovo.remote.features.keyboard.RemoteKeyboardSheet
 import com.glidovo.remote.features.media.MediaRemoteScreen
 import com.glidovo.remote.features.settings.SettingsScreen
 import com.glidovo.remote.features.shortcuts.ShortcutEditorScreen
+import com.glidovo.remote.features.system.SystemControlsScreen
+import com.glidovo.remote.features.wifi.WifiConnectionScreen
 import com.glidovo.remote.features.touchpad.MouseButtonsBar
 import com.glidovo.remote.features.touchpad.TouchpadView
 import com.glidovo.remote.ui.components.IconAction
@@ -185,6 +187,13 @@ fun GlidovoApp(
     val isTapDragActive by viewModel.isTapDragActive.collectAsStateWithLifecycle()
     val isAirMouseActive by viewModel.isAirMouseActive.collectAsStateWithLifecycle()
     val isAirMouseCalibrating by viewModel.isAirMouseCalibrating.collectAsStateWithLifecycle()
+    val selectedConnectionMode by viewModel.selectedConnectionMode.collectAsStateWithLifecycle()
+    val wifiState by viewModel.wifiState.collectAsStateWithLifecycle()
+    val wifiMetrics by viewModel.wifiMetrics.collectAsStateWithLifecycle()
+    val discoveredDesktops by viewModel.discoveredDesktops.collectAsStateWithLifecycle()
+    val trustedWifiHosts by viewModel.trustedWifiHosts.collectAsStateWithLifecycle()
+    val isScanningWifi by viewModel.isScanningWifi.collectAsStateWithLifecycle()
+    val discoveryDiagnostic by viewModel.discoveryDiagnostic.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -396,6 +405,29 @@ fun GlidovoApp(
                                 }
                             },
                             onOpenHelp = { viewModel.navigate(AppScreen.HELP) },
+                            onBack = { viewModel.navigateBack() }
+                        )
+                        AppScreen.WIFI -> WifiConnectionScreen(
+                            selectedMode = selectedConnectionMode,
+                            wifiState = wifiState,
+                            wifiMetrics = wifiMetrics,
+                            discovered = discoveredDesktops,
+                            trustedHosts = trustedWifiHosts,
+                            isScanning = isScanningWifi,
+                            diagnosticMessage = discoveryDiagnostic,
+                            onSelectMode = { viewModel.selectConnectionMode(it) },
+                            onRefresh = { viewModel.startWifiDiscovery() },
+                            onOpenBluetoothDevices = { viewModel.navigate(AppScreen.DEVICES) },
+                            onQrScanned = { viewModel.connectWifiWithQr(it) },
+                            onConnectPin = { h, p, pin, label -> viewModel.connectWifiWithPin(h, p, pin, label) },
+                            onConnectTrusted = { viewModel.connectTrustedWifi(it) },
+                            onDisconnectWifi = { viewModel.disconnectWifi() },
+                            onRevokeTrusted = { viewModel.revokeTrustedWifi(it) },
+                            onMessage = { viewModel.showMessage(it) },
+                            onBack = { viewModel.navigateBack() }
+                        )
+                        AppScreen.SYSTEM_CONTROLS -> SystemControlsScreen(
+                            onAction = { viewModel.sendSystemAction(it) },
                             onBack = { viewModel.navigateBack() }
                         )
                         AppScreen.SETTINGS -> SettingsScreen(

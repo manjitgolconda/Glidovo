@@ -15,7 +15,8 @@ data class ReleaseInfo(
     val publishedAt: String,
     val downloadUrl: String,
     val htmlUrl: String,
-    val assetSizeBytes: Long
+    val assetSizeBytes: Long,
+    val desktopDownloadUrl: String? = null
 )
 
 sealed interface UpdateCheckResult {
@@ -81,18 +82,20 @@ object GlidovoUpdateChecker {
             val htmlUrl = root.optString("html_url").trim().ifEmpty { AppInfo.RELEASES_URL }
 
             var downloadUrl = AppInfo.DIRECT_APK_DOWNLOAD_URL
+            var desktopUrl: String? = null
             var sizeBytes = 0L
             val assets = root.optJSONArray("assets")
             if (assets != null) {
                 for (i in 0 until assets.length()) {
                     val asset = assets.optJSONObject(i) ?: continue
                     val name = asset.optString("name")
-                    if (name.equals(AppInfo.APK_ASSET_NAME, ignoreCase = true) || name.endsWith(".apk", ignoreCase = true)) {
-                        val url = asset.optString("browser_download_url").trim()
-                        if (url.startsWith("https://")) {
+                    val url = asset.optString("browser_download_url").trim()
+                    if (url.startsWith("https://")) {
+                        if (name.equals(AppInfo.APK_ASSET_NAME, ignoreCase = true) || name.endsWith(".apk", ignoreCase = true)) {
                             downloadUrl = url
                             sizeBytes = asset.optLong("size", 0L)
-                            if (name.equals(AppInfo.APK_ASSET_NAME, ignoreCase = true)) break
+                        } else if (name.equals(AppInfo.DESKTOP_RECEIVER_ASSET_NAME, ignoreCase = true)) {
+                            desktopUrl = url
                         }
                     }
                 }
@@ -105,7 +108,8 @@ object GlidovoUpdateChecker {
                 publishedAt = publishedAt,
                 downloadUrl = downloadUrl,
                 htmlUrl = htmlUrl,
-                assetSizeBytes = sizeBytes
+                assetSizeBytes = sizeBytes,
+                desktopDownloadUrl = desktopUrl
             )
             cachedResult = info
 

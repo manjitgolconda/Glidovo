@@ -17,6 +17,9 @@ secrets.properties
 # ── Build output ────────────────────────────────────────────
 build/
 /app/build/
+desktop/**/bin/
+desktop/**/obj/
+desktop/publish/
 /captures/
 .externalNativeBuild/
 .cxx/
