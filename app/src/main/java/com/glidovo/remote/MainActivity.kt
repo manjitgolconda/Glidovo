@@ -93,10 +93,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.glidovo.remote.core.bluetooth.HidConnectionState
 import com.glidovo.remote.core.input.PerformanceProfile
+import com.glidovo.remote.core.settings.AppInfo
 import com.glidovo.remote.core.settings.UserSettings
 import com.glidovo.remote.features.about.AboutGlidovoScreen
 import com.glidovo.remote.features.about.LegalInformationScreen
 import com.glidovo.remote.features.about.PrivacyPolicyScreen
+import com.glidovo.remote.features.about.UpdateAvailableDialog
 import com.glidovo.remote.features.airmouse.AirMouseScreen
 import com.glidovo.remote.features.devices.CompatibilityWarningCard
 import com.glidovo.remote.features.devices.ConnectionStatusBar
@@ -194,6 +196,7 @@ fun GlidovoApp(
     val trustedWifiHosts by viewModel.trustedWifiHosts.collectAsStateWithLifecycle()
     val isScanningWifi by viewModel.isScanningWifi.collectAsStateWithLifecycle()
     val discoveryDiagnostic by viewModel.discoveryDiagnostic.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -503,6 +506,20 @@ fun GlidovoApp(
                 contentColor = colors.text,
                 actionColor = colors.accent,
                 shape = RoundedCornerShape(18.dp)
+            )
+        }
+
+        val pendingUpdate = availableUpdate
+        if (settings.onboardingDone && pendingUpdate != null) {
+            UpdateAvailableDialog(
+                release = pendingUpdate,
+                currentVersion = BuildConfig.VERSION_NAME,
+                onDownload = {
+                    viewModel.dismissUpdatePopup(skipVersion = false)
+                    AppInfo.openExternalUri(context, pendingUpdate.downloadUrl)
+                },
+                onLater = { viewModel.dismissUpdatePopup(skipVersion = false) },
+                onSkip = { viewModel.dismissUpdatePopup(skipVersion = true) }
             )
         }
     }

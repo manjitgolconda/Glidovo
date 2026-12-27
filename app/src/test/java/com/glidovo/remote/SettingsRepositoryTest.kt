@@ -50,7 +50,9 @@ class SettingsRepositoryTest {
             snippets = listOf("git status", "hello@glidovo"),
             customShortcuts = listOf(shortcut),
             onboardingDone = true,
-            lastConnectedDeviceAddress = "AA:BB:CC:DD:EE:FF"
+            lastConnectedDeviceAddress = "AA:BB:CC:DD:EE:FF",
+            dismissedUpdateTag = "v1.1.2",
+            lastUpdateCheckMs = 1_735_000_000_000L
         )
         repo1.updateSettings(custom)
 
@@ -75,14 +77,19 @@ class SettingsRepositoryTest {
         assertEquals(listOf("git status", "hello@glidovo"), loaded.snippets)
         assertEquals(listOf(shortcut), loaded.customShortcuts)
         assertEquals("AA:BB:CC:DD:EE:FF", loaded.lastConnectedDeviceAddress)
+        assertEquals("v1.1.2", loaded.dismissedUpdateTag)
+        assertEquals(1_735_000_000_000L, loaded.lastUpdateCheckMs)
 
-        // Reset preserves snippets, custom shortcuts, onboardingDone, and last host address.
+        // Reset preserves snippets, custom shortcuts, onboardingDone, and last host address,
+        // and clears update popup throttle/dismissal state.
         repo2.resetToDefaults()
         val afterReset = repo2.settings.value
         assertEquals(PerformanceProfile.BALANCED, afterReset.performanceProfile)
         assertEquals(listOf("git status", "hello@glidovo"), afterReset.snippets)
         assertEquals(listOf(shortcut), afterReset.customShortcuts)
         assertEquals("AA:BB:CC:DD:EE:FF", afterReset.lastConnectedDeviceAddress)
+        assertEquals(null, afterReset.dismissedUpdateTag)
+        assertEquals(0L, afterReset.lastUpdateCheckMs)
         assertTrue(afterReset.onboardingDone)
     }
 }

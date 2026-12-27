@@ -28,9 +28,9 @@ sealed interface UpdateCheckResult {
 }
 
 /**
- * Lightweight, manual-only GitHub Releases update checker for the official Glidovo repository.
+ * Lightweight GitHub Releases update checker for the official Glidovo repository.
  *
- * - Never runs in the background.
+ * - Runs on manual check in About Glidovo and at most once every 6 hours when the app is foregrounded.
  * - Uses ETag caching (`If-None-Match`) to respect GitHub API rate limits.
  * - Never installs updates silently; the user decides whether to open the download URL.
  */

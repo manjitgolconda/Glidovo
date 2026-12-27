@@ -63,5 +63,7 @@ data class UserSettings(
     val customShortcuts: List<CustomShortcut> = emptyList(),
     val onboardingDone: Boolean = false,
     val lastConnectedDeviceAddress: String? = null,
-    val preferredConnectionMode: ConnectionMode = ConnectionMode.BLUETOOTH
+    val preferredConnectionMode: ConnectionMode = ConnectionMode.BLUETOOTH,
+    val dismissedUpdateTag: String? = null,
+    val lastUpdateCheckMs: Long = 0L
 )

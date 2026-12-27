@@ -24,6 +24,7 @@ import com.glidovo.remote.core.settings.HostOs
 import com.glidovo.remote.core.settings.UserSettings
 import com.glidovo.remote.core.transport.ConnectionMode
 import com.glidovo.remote.core.transport.TransportMetrics
+import com.glidovo.remote.core.update.ReleaseInfo
 import com.glidovo.remote.core.wifi.DiscoveredDesktop
 import com.glidovo.remote.core.wifi.WifiConnectionState
 import com.glidovo.remote.features.system.SystemControlsScreen
@@ -31,6 +32,7 @@ import com.glidovo.remote.features.wifi.WifiConnectionScreen
 import com.glidovo.remote.features.about.AboutGlidovoScreen
 import com.glidovo.remote.features.about.LegalInformationScreen
 import com.glidovo.remote.features.about.PrivacyPolicyScreen
+import com.glidovo.remote.features.about.UpdateAvailableDialog
 import com.glidovo.remote.features.airmouse.AirMouseScreen
 import com.glidovo.remote.features.devices.ConnectionStatusBar
 import com.glidovo.remote.features.diagnostics.DiagnosticsScreen
@@ -402,5 +404,32 @@ class GlidovoUiScreenshotTest {
             }
         }
         composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/glidovo-screenshots/system_controls.png")
+    }
+
+    @Test
+    fun update_available_dialog_renders() {
+        val sampleRelease = ReleaseInfo(
+            tagName = "v1.2.0",
+            name = "Glidovo v1.2.0",
+            notes = "• Added automatic in-app update popup with Download, Later, and Skip controls.\n• Improved Wi-Fi reconnect reliability after sleep.\n• Minor UI polish and performance improvements.",
+            publishedAt = "2026-12-27",
+            downloadUrl = "https://github.com/manjitgolconda/Glidovo/releases/latest/download/Glidovo.apk",
+            htmlUrl = "https://github.com/manjitgolconda/Glidovo/releases/tag/v1.2.0",
+            assetSizeBytes = 3_124_500L
+        )
+        composeTestRule.setContent {
+            GlidovoTheme {
+                Box(Modifier.fillMaxSize().background(DarkBackground)) {
+                    UpdateAvailableDialog(
+                        release = sampleRelease,
+                        currentVersion = "1.1.1",
+                        onDownload = {},
+                        onLater = {},
+                        onSkip = {}
+                    )
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(filePath = "build/outputs/glidovo-screenshots/update_available_dialog.png")
     }
 }

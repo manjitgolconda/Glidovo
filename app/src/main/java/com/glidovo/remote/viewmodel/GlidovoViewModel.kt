@@ -9,6 +9,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.glidovo.remote.BuildConfig
 import com.glidovo.remote.core.bluetooth.BluetoothDeviceModel
 import com.glidovo.remote.core.bluetooth.BluetoothDiagnostics
 import com.glidovo.remote.core.bluetooth.BluetoothHidManager
@@ -34,6 +35,9 @@ import com.glidovo.remote.core.transport.ConnectionManager
 import com.glidovo.remote.core.transport.ConnectionMode
 import com.glidovo.remote.core.transport.GlidovoSystemAction
 import com.glidovo.remote.core.transport.TransportMetrics
+import com.glidovo.remote.core.update.GlidovoUpdateChecker
+import com.glidovo.remote.core.update.ReleaseInfo
+import com.glidovo.remote.core.update.UpdateCheckResult
 import com.glidovo.remote.core.wifi.DeviceDiscoveryManager
 import com.glidovo.remote.core.wifi.DiscoveredDesktop
 import com.glidovo.remote.core.wifi.PairingQrPayload
@@ -86,6 +90,10 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
 
     private val _trustedWifiHosts = MutableStateFlow(wifiSecurityManager.listTrustedHosts())
     val trustedWifiHosts: StateFlow<List<TrustedWifiHost>> = _trustedWifiHosts.asStateFlow()
+
+    private val _availableUpdate = MutableStateFlow<ReleaseInfo?>(null)
+    val availableUpdate: StateFlow<ReleaseInfo?> = _availableUpdate.asStateFlow()
+    private var isCheckingForUpdate = false
 
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         application.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -659,6 +667,42 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
         backgroundJob?.cancel()
         backgroundJob = null
         hidManager.initialize()
+        checkForUpdateIfDue()
+    }
+
+    fun checkForUpdateIfDue(force: Boolean = false) {
+        if (isCheckingForUpdate) return
+        val now = System.currentTimeMillis()
+        val last = settings.value.lastUpdateCheckMs
+        if (!force && last > 0L && now >= last && now - last < UPDATE_CHECK_INTERVAL_MS) return
+
+        isCheckingForUpdate = true
+        updateSettings { it.copy(lastUpdateCheckMs = now) }
+        viewModelScope.launch {
+            try {
+                when (val result = GlidovoUpdateChecker.checkForUpdates(BuildConfig.VERSION_NAME)) {
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        val rel = result.release
+                        if (force || rel.tagName != settings.value.dismissedUpdateTag) {
+                            _availableUpdate.value = rel
+                        }
+                    }
+                    else -> {
+                        // Silently ignore offline, rate-limit, up-to-date, or server errors on launch checks.
+                    }
+                }
+            } finally {
+                isCheckingForUpdate = false
+            }
+        }
+    }
+
+    fun dismissUpdatePopup(skipVersion: Boolean) {
+        val tag = _availableUpdate.value?.tagName
+        if (skipVersion && !tag.isNullOrBlank()) {
+            updateSettings { it.copy(dismissedUpdateTag = tag) }
+        }
+        _availableUpdate.value = null
     }
 
     fun onAppBackgrounded() {
@@ -720,5 +764,6 @@ class GlidovoViewModel(application: Application) : AndroidViewModel(application)
         const val BACKGROUND_GRACE_MS = 60_000L
         const val MAX_SNIPPETS = 30
         const val MAX_CUSTOM_SHORTCUTS = 24
+        const val UPDATE_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
     }
 }

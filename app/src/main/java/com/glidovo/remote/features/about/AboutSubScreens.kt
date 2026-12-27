@@ -480,7 +480,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
 
                 AppCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
                     PrivacyItem("Local Bluetooth Input", "Mouse, keyboard, touchpad, air mouse, and media inputs travel directly over Bluetooth HID to your paired host device. They never pass through any server.")
-                    PrivacyItem("Manual Update Checks Only", "The INTERNET permission is used exclusively when you tap Check for Updates inside About Glidovo to query the official GitHub Releases API (api.github.com/repos/${AppInfo.GITHUB_REPOSITORY}/releases/latest). No background requests are made.")
+                    PrivacyItem("Update Checks", "Glidovo queries the official GitHub Releases API (api.github.com/repos/${AppInfo.GITHUB_REPOSITORY}/releases/latest) at most once every 6 hours when opened, or when you tap Check for Updates inside About Glidovo. Zero personal data is sent, and offline failures are ignored silently.")
                     PrivacyItem("No Tracking or Ads", "There are no advertising SDKs, analytics SDKs, crash reporters, or telemetry services bundled in Glidovo.")
                     PrivacyItem("Local-Only Storage", "Preferences, saved snippets, custom shortcuts, and your last paired Bluetooth address remain strictly on your device.")
                     PrivacyItem("Backup Protection", "Cloud auto-backup is disabled (allowBackup=\"false\"). Sharing QR codes or APKs uses scoped MediaStore / FileProvider with no storage permissions.")

@@ -7,7 +7,7 @@
 - **Bluetooth HID Mode:** Inputs travel directly over Bluetooth to your paired device with zero network traffic.
 - **Wi-Fi / Hotspot Mode (GLV2):** Inputs travel directly across your local network or hotspot between your phone and Glidovo Desktop Receiver using end-to-end `AES-256-GCM` encryption (ephemeral ECDH P-256 key exchange). Nothing is sent to any cloud server.
 - **No Tracking, Ads, or Accounts:** Zero advertising SDKs, analytics trackers, crash reporters, or telemetry.
-- **Manual Update Checks:** GitHub Releases API (`api.github.com/repos/manjitgolconda/Glidovo/releases/latest`) is contacted **only** when you manually tap **Check for Updates**.
+- **Update Checks:** GitHub Releases API (`api.github.com/repos/manjitgolconda/Glidovo/releases/latest`) is contacted at most once every 6 hours on launch (to show an optional in-app update popup) and when you manually tap **Check for Updates**. Zero personal data is sent, and offline errors are silently ignored.
 
 ## Permissions
 - **Bluetooth (`CONNECT`, `SCAN` `neverForLocation`, `ADVERTISE` + legacy ≤30):** Direct HID mouse/keyboard/media connectivity.
