@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "AirLink"
+rootProject.name = "Glidovo"
 
 include(":app")

@@ -1,4 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AirLink</string>
+    <string name="app_name">Glidovo</string>
+    <string name="app_tagline">Wireless control. Effortless connectivity.</string>
+    <string name="developer_byline">Developed and maintained by %1$s</string>
+    <string name="version_build_format">Version %1$s · Build %2$d</string>
+
+    <!-- Share Glidovo -->
+    <string name="section_share_glidovo">Share Glidovo</string>
+    <string name="share_with_friends">Share with Friends</string>
+    <string name="share_with_friends_sub">Send via WhatsApp, Telegram, email or Quick Share</string>
+    <string name="copy_download_link">Copy Download Link</string>
+    <string name="copy_download_link_sub">Copy the official APK download URL</string>
+    <string name="share_via_qr">Share via QR Code</string>
+    <string name="share_via_qr_sub">Show, save or share a scannable download QR code</string>
+    <string name="share_apk">Share APK</string>
+    <string name="share_apk_sub">Send the installable APK directly via FileProvider</string>
+
+    <!-- About Glidovo -->
+    <string name="title_about_glidovo">About Glidovo</string>
+    <string name="subtitle_about_glidovo">App info, updates &amp; links</string>
+    <string name="about_github_repo">GitHub Repository</string>
+    <string name="about_github_repo_sub">manjitgolconda/Glidovo</string>
+    <string name="about_check_updates">Check for Updates</string>
+    <string name="about_check_updates_sub">Check official GitHub Releases manually</string>
+    <string name="about_report_issue">Report an Issue</string>
+    <string name="about_report_issue_sub">Open an issue on GitHub</string>
+    <string name="about_privacy_policy">Privacy Policy</string>
+    <string name="about_privacy_policy_sub">How Glidovo handles your data</string>
+    <string name="about_legal_info">Legal Information</string>
+    <string name="about_legal_info_sub">Copyright &amp; third-party notices</string>
+
+    <!-- Legal & Privacy screens -->
+    <string name="title_privacy_policy">Privacy Policy</string>
+    <string name="subtitle_privacy_policy">Bluetooth-first privacy</string>
+    <string name="view_online_privacy_policy">View online privacy policy</string>
+    <string name="title_legal_info">Legal Information</string>
+    <string name="subtitle_legal_info">Copyright &amp; third-party notices</string>
 </resources>

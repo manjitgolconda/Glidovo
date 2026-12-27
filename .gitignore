@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────
-#  HID Remote · .gitignore
+#  Glidovo · .gitignore
 # ─────────────────────────────────────────────────────────────
 
 # ── Secrets & signing (NEVER commit these) ───────────────────
@@ -20,10 +20,9 @@ build/
 /captures/
 .externalNativeBuild/
 .cxx/
-# Build APKs stay out; the published APK in /release/ is committed on purpose.
+# Build APKs stay out of Git (distributed via GitHub Releases as Glidovo.apk).
 # (Files over 100 MB are blocked by .githooks/pre-commit and the CI size check.)
 *.apk
-!/release/*.apk
 *.aab
 *.ap_
 *.dex

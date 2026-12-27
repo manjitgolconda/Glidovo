@@ -39,13 +39,16 @@ jobs:
 
       - run: chmod +x gradlew
 
+      - name: Android Lint
+        run: ./gradlew :app:lintDebug --no-daemon
+
       - name: Unit & screenshot tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :app:assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
-          name: hid-remote-debug-apk
+          name: glidovo-debug-apk
           path: app/build/outputs/apk/debug/*.apk

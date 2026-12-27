@@ -1,0 +1,20 @@
+Glidovo — Wireless Mouse, Keyboard and Remote Control
+Copyright © 2026 Manjit Golconda
+ManjitGolconda Labs (Software Engineering)
+Hyderabad, Telangana, India
+
+This software contains original modifications and additions licensed under the
+MIT License alongside inherited source code from the open-source HID Remote
+project.
+
+--------------------------------------------------------------------------------
+Original Upstream Project Acknowledgement
+--------------------------------------------------------------------------------
+Original Project:    HID Remote
+Original Developer:  Prajwal A B (github.com/prajwal032004)
+Original Repository: https://github.com/prajwal032004/hid-remote
+Original Licence:    MIT License
+
+The complete original copyright and MIT License text is preserved verbatim in
+the root LICENSE file and bundled in the distributed APK at:
+assets/licenses/UPSTREAM_HID_REMOTE_LICENSE.txt

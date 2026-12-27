@@ -16,14 +16,14 @@ fun signingValue(key: String, env: String): String? =
   keystoreProperties.getProperty(key) ?: System.getenv(env)
 
 android {
-  namespace = "com.manjit.airlink"
+  namespace = "com.glidovo.remote"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.manjit.airlink"
+    applicationId = "com.glidovo.remote"
     minSdk = 28
     targetSdk = 36
-    versionCode = 2
+    versionCode = 1
     versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -68,6 +68,10 @@ android {
   }
 }
 
+base {
+  archivesName.set("Glidovo-v${android.defaultConfig.versionName}")
+}
+
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
@@ -82,6 +86,7 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.kotlinx.coroutines.android)
+  implementation(libs.zxing.core)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.test.core)
   testImplementation(libs.androidx.junit)

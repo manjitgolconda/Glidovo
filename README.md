@@ -1,45 +1,81 @@
-# AirLink
+<p align="center">
+  <img src="docs/assets/glidovo-logo.png" alt="Glidovo Logo" width="128" />
+</p>
 
-**Low-latency, privacy-first wireless mouse, precision touchpad, keyboard, air mouse, media remote, and presentation controller for Windows.**
+<h1 align="center">Glidovo</h1>
 
-Built on the MIT-licensed [hid-remote](https://github.com/prajwal032004/hid-remote) by **Prajwal A B**, reconstructed and enhanced into **AirLink** (`com.manjit.airlink`) with a Nothing OS-inspired pure AMOLED black interface.
+<p align="center">
+  <strong>Wireless control. Effortless connectivity.</strong><br/>
+  A fast, modern Bluetooth wireless mouse, precision touchpad, keyboard, air mouse, and media remote for Android.
+</p>
 
-## Highlights
-- **Zero-`INTERNET` Privacy**: Pure Bluetooth HID Device profile (`Report IDs 1/2/3`). No ads, no accounts, no analytics, `allowBackup="false"`.
-- **Dual-Lane Low-Latency HID Engine**: Urgent mouse clicks and button releases preempt bulk clipboard/snippet typing without ever leaving a key stuck down. Zero-allocation scratch buffers (`encode*Into`).
-- **4 Selectable Performance Profiles**: `Balanced (8 ms)` · `Ultra (4 ms)` · `Precision (8 ms linear)` · `Battery (16 ms)`.
-- **Deterministic Gesture Engine**: 1–4 finger gestures, instant tap (`0 ms` option), configurable double-tap & long-press windows, 2-finger axis-locked scroll & pinch-to-zoom, palm-rejection support, and in-app tutorial.
-- **Enhanced Air Mouse**: Dedicated `airlink-gyro` thread, One Euro / EMA / Raw filters, 4-way display rotation compensation, auto & manual bias calibration, recenter, and `Toggle / Hold / Laser` activation modes.
-- **Complete Input Suite**: 5-tab compact keyboard (`Keys / Num / Fn / Shortcuts / Type`), full landscape keyboard with side touchpad, media D-pad, presentation clicker with live timer, and custom shortcut editor.
-- **Live Diagnostics**: Real-time measured app-side P50/P95/P99 latency, throughput, queue depth, retries, and Bluetooth diagnostics.
-- **Optional Wi-Fi Protocol**: Framed binary protocol with `AES-256-GCM` + `PBKDF2-HMAC-SHA256` (`core/wifi/`) and Windows C# receiver source (`windows-receiver/`). Default Android build stays strictly zero-`INTERNET`.
+<p align="center">
+  <a href="https://github.com/manjitgolconda/Glidovo/releases/latest/download/Glidovo.apk">
+    <img src="https://img.shields.io/badge/Download-Glidovo.apk-FF3131?style=for-the-badge&logo=android&logoColor=white" alt="Download Glidovo APK" />
+  </a>
+  <a href="https://github.com/manjitgolconda/Glidovo/releases/latest">
+    <img src="https://img.shields.io/badge/Version-1.0.0-181818?style=for-the-badge" alt="Version 1.0.0" />
+  </a>
+  <a href="https://github.com/manjitgolconda/Glidovo/issues">
+    <img src="https://img.shields.io/badge/Issues-Report%20Bug-292929?style=for-the-badge&logo=github" alt="Report Issue" />
+  </a>
+</p>
 
-## Current Verification Status
-- **Automated Build / Lint / Unit / Stress / Screenshot Tests**: **PASS** (see [TEST_REPORT.md](TEST_REPORT.md))
-- **Host JVM Simulation Performance**: See [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)
-- **Physical Hardware Verification**: `IMPLEMENTED — HARDWARE VERIFICATION PENDING` (no phone connected via ADB on build host)
-- **Windows C# Receiver `.exe`**: `BLOCKED` (`.NET` SDK CLI absent on build host; complete C# source provided in `windows-receiver/`)
+---
 
-## Build From Source
-Requires **JDK 21** and **Android SDK 36.1**:
-```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat assembleRelease
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat lintDebug
-```
+## Screenshots
 
-## Documentation
-- [Environment Audit](docs/00-environment-audit.md)
-- [Original Build Report](docs/01-original-build-report.md)
-- [Dependency Inventory](docs/02-dependency-inventory.md)
-- [Reverse Engineering Reports (03–12)](docs/03-reverse-engineering-report.md)
-- [Performance & Latency Docs (13–15)](docs/13-performance-baseline.md)
-- [Installation & Pairing Guide](docs/user-guide/installation-and-pairing.md)
-- [Developer Guide](docs/development/developer-guide.md)
-- [Optional Wi-Fi Protocol](docs/architecture/wifi-protocol.md)
-- [Release Notes](docs/release/release-notes.md)
+| Touchpad | Keyboard | Air Mouse | Media Remote | About Glidovo |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/touchpad.png" width="160" /> | <img src="docs/screenshots/keyboard_sheet.png" width="160" /> | <img src="docs/screenshots/air_mouse.png" width="160" /> | <img src="docs/screenshots/media_remote.png" width="160" /> | <img src="docs/screenshots/about_glidovo.png" width="160" /> |
 
-## License & Attribution
-Released under the **MIT License** — see [LICENSE](LICENSE).  
-Original upstream project: **HID Remote** by **Prajwal A B** (`https://github.com/prajwal032004/hid-remote`).
+---
+
+## Key Features
+- **Pure Bluetooth HID — No PC Software Needed:** Connects as a composite Bluetooth keyboard, mouse, and consumer media device (`Report IDs 1/2/3`).
+- **Low-Latency Dual-Lane HID Engine:** Urgent clicks and releases preempt bulk typing with zero-allocation scratch buffers and 4 selectable profiles (`Balanced 8 ms`, `Ultra 4 ms`, `Precision 8 ms`, `Battery 16 ms`).
+- **Precision Touchpad & Gestures:** 1–4 finger gestures, instant tap (`0 ms` option), tap-to-drag, axis-locked 2-finger scroll with momentum, pinch-to-zoom, and palm rejection.
+- **Gyroscope Air Mouse:** Dedicated `glidovo-gyro` sensor thread with One Euro / EMA / Raw smoothing, 4-way rotation compensation, auto & manual calibration, and `Toggle / Hold / Laser` modes.
+- **Full Keyboard & Presentation Remote:** 5-tab compact keyboard (`Keys / Num / Fn / Shortcuts / Type`), full landscape keyboard with side pad, media D-pad, live presentation timer, and custom shortcut editor.
+- **Built-In Sharing & Manual Updates:** Share via Android Sharesheet, copy direct download link, generate/save/share a local QR code, share the APK via `FileProvider` (with split-APK fallback), and manually check GitHub Releases for updates.
+- **AMOLED Black, White & Red UI:** Minimalist high-contrast design tailored for OLED displays.
+
+## Supported Devices & Requirements
+- **Android Phone:** Android 9.0 (API 28) or newer with Bluetooth HID Device profile support.
+- **Host Devices:** Windows 10/11, macOS, Linux, ChromeOS, and Android TV.
+
+## Installation
+1. Download the latest signed release: **[Glidovo.apk](https://github.com/manjitgolconda/Glidovo/releases/latest/download/Glidovo.apk)**
+2. Open `Glidovo.apk` on your phone and allow *Install unknown apps* if prompted.
+3. Verify the APK checksum using `Glidovo.apk.sha256` attached to each release if desired.
+
+## Connecting via Bluetooth (Windows 11 / PC)
+> Always initiate pairing **from the computer**, not from Android's Bluetooth settings, so the host detects the composite Keyboard + Mouse + Media descriptor.
+
+1. Open **Glidovo**, tap **Get started**, and allow **Nearby devices**.
+2. Open the status bar → **Devices** → **Make phone discoverable**.
+3. On Windows 11: **Settings → Bluetooth & devices → Add device → Bluetooth**.
+4. Select your phone and confirm the pairing PIN on both screens.
+5. Wait up to 30 seconds on first connection while Windows installs HID drivers.
+
+## Troubleshooting
+- **Paired, but cursor/keys do nothing:** Remove the phone from Windows *Bluetooth & devices*, open Glidovo, make discoverable, and re-pair from Windows.
+- **Phone's own Bluetooth controller paused:** Android pauses the phone's HID Host role while an HID Device app is active. Glidovo releases registration 60 seconds after you leave the app (unless *Stay connected in background* is enabled).
+- **Wrong typed symbols:** Set the host computer's keyboard layout to **English (US)**.
+
+## Privacy
+- Zero ads, zero analytics, zero accounts, and `allowBackup="false"`.
+- `INTERNET` permission is used **only** when you manually tap **Check for Updates** in **About Glidovo**.
+- See [PRIVACY.md](PRIVACY.md) for full details.
+
+## Report an Issue
+Found a bug or have a feature suggestion? Open an issue at [github.com/manjitgolconda/Glidovo/issues](https://github.com/manjitgolconda/Glidovo/issues).
+
+## Developer
+**Manjit Golconda** — Developer & Maintainer  
+**ManjitGolconda Labs** (Software Engineering)  
+Hyderabad, Telangana, India
+
+## Licence & Third-Party Notices
+- Original modifications and additions: **© 2026 Manjit Golconda** — [ManjitGolconda Labs](https://github.com/manjitgolconda/Glidovo).
+- Inherited upstream code and third-party libraries are governed by their respective licences; see [LICENSE](LICENSE), [NOTICE](NOTICE), and the bundled [`THIRD_PARTY_NOTICES.txt`](app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt).

@@ -124,3 +124,16 @@ Branch: `feature/airlink-development`.
 Branch: `feature/airlink-development`.
 - Verified physical install, cold launch (`615 ms` initial / `740 ms` reinstall), `connectedDebugAndroidTest` (`1/1` PASS on `AIN065 - 16`, `1m 47s`), live Android 16 Bluetooth HID registration (`onAppStatusChanged: registered=true` in `45 ms`, zero crashes), `gfxinfo` (`P50=7ms, P90=11ms, P95=15ms, P99=30ms`, `2.41%` jank across 290 frames), and `meminfo` (`TOTAL PSS 109.93 MB`, debug APK) on **Nothing Phone (2)** (`AIN065`, Nothing OS `B4.1-261014-1615`, `1080×2412 @ 120 Hz`, `STMicro lsm6dso` gyroscope).
 - Reinstalled & launched AirLink (`com.manjit.airlink.debug`) on-device for live Windows 11 pairing test.
+
+---
+
+## Glidovo v1.0.0 — Complete Rebranding & Identity Migration (2026-12-27 IST)
+- Migrated package/namespace/applicationId to **`com.glidovo.remote`** and dynamic APK naming to `Glidovo-v1.0.0-{debug,release-unsigned}.apk`.
+- Centralised authoritative metadata & validated external link getters in `AppInfo.kt` (`Glidovo`, `Precision Beyond Touch.`, `Manjit Golconda`, `ManjitGolconda Labs`, `Hyderabad, Telangana, India`).
+- Eliminated all active upstream redirects (`prajwal032004/hid-remote`) from `AboutLinks` and `WelcomeScreen`; unconfigured external links stay hidden with zero upstream fallback.
+- Rebuilt **Settings → About** with Application Information Card, Developer Card, and 11-row Application Links card; added dedicated **Privacy Policy**, **Open-Source Licences**, and **Credits** screens.
+- Bundled verbatim upstream MIT licence at `app/src/main/assets/licenses/UPSTREAM_HID_REMOTE_LICENSE.txt` and added `NOTICE`.
+- Updated Bluetooth HID SDP identity to `Glidovo` / `Glidovo Wireless Mouse and Keyboard` / `ManjitGolconda Labs` without modifying HID descriptors or QoS.
+- Renamed legacy internal symbols (`GlidovoViewModel`, `GlidovoTheme`, `GlidovoApp`, `GlidovoBottomBar`, `GlidovoWifiProtocol`, `GlidovoUiScreenshotTest`).
+- Added `GlidovoBrandingAndConfigTest` and 3 new Compose screenshot tests (63/63 tests PASS, 0 lint errors, 0 `UnusedResources`).
+- Generated `docs/branding-audit.md`, `docs/developer-configuration.md`, `docs/branding-migration-report.md`, `docs/licence-verification.md`, and `docs/final-testing-report.md`.
